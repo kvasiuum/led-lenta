@@ -21,13 +21,14 @@ final class FileEngine: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Загрузить и сразу играть
     @discardableResult
-    func play(_ t: LTrack, url: URL) -> Bool {
+    func play(_ t: LTrack, url: URL, from: Double = 0) -> Bool {
         stop()
         AudioSessionManager.activate()
         do {
             let p = try AVAudioPlayer(contentsOf: url)
             p.delegate = self
             p.prepareToPlay()
+            if from > 0 && from < p.duration - 1 { p.currentTime = from }
             player = p
             analysis = FileAnalysis(url: url)
             trackID = t.id

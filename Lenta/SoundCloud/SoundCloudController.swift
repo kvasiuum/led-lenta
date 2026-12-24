@@ -51,6 +51,13 @@ final class WebPlayer: NSObject, ObservableObject {
     private var everPlayed = false
     private var ended = false
     private var rewinding = false
+    /// Откуда должен начаться трек, мс; сервис может сам вспомнить старое место — возвращаем
+    private var startMs = 0.0
+    private var startedAt = 0.0
+    private var startFixes = 0
+    private var fixedAt = 0.0
+    private var settled = false
+    private var goodSince = 0.0
     private var mediaFrame: WKFrameInfo?
     private var guardWork: DispatchWorkItem?
 
@@ -84,12 +91,13 @@ final class WebPlayer: NSObject, ObservableObject {
 
     // MARK: - Загрузка трека
 
-    func load(_ t: LTrack) {
+    func load(_ t: LTrack, from: Double = 0) {
         gen += 1
         trackID = t.id
         source = t.source
         ready = false; playing = false; everPlayed = false; ended = false
-        pos = 0; dur = t.duration * 1000; posAt = nowMs()
+        startMs = max(0, from * 1000); startedAt = 0; startFixes = 0; fixedAt = 0; settled = false; goodSince = 0
+        pos = startMs; dur = t.duration * 1000; posAt = nowMs()
         mediaFrame = nil
         guardWork?.cancel()
         wave.reset(failed: t.source != .soundcloud)
@@ -149,8 +157,29 @@ final class WebPlayer: NSObject, ObservableObject {
 
     func seek(_ seconds: Double) {
         let ms = max(0, seconds * 1000)
+        settled = true
         ctl("seek", ms)
         pos = ms; posAt = nowMs()
+    }
+
+    /// Первые секунды трека: false — плеер стоит не там, где надо, позицию не показываем
+    private func rightPlace(_ p: Double) -> Bool {
+        if settled { return true }
+        let now = nowMs()
+        if startedAt == 0 { startedAt = now }
+        if now - startedAt > 4000 || startFixes >= 5 { settled = true; return true }
+        if p <= startMs + (now - startedAt) + 1500 && p >= startMs - 1500 {
+            if goodSince == 0 { goodSince = now }
+            if now - goodSince > 1200 { settled = true }
+            return true
+        }
+        goodSince = 0
+        if now - fixedAt > 500 {
+            fixedAt = now
+            startFixes += 1
+            ctl("seek", startMs)
+        }
+        return false
     }
 
     func restart() {
@@ -217,7 +246,7 @@ final class WebPlayer: NSObject, ObservableObject {
         case "finish":
             finished()
         case "progress":
-            guard let p = (d as? NSNumber)?.doubleValue else { return }
+            guard let p = (d as? NSNumber)?.doubleValue, rightPlace(p) else { return }
             pos = p; posAt = nowMs()
             if s.player.repeatMode == .one && dur > 2000 && pos >= dur - 700 && !rewinding {
                 rewinding = true
@@ -243,7 +272,7 @@ final class WebPlayer: NSObject, ObservableObject {
             let p = (st["pos"] as? NSNumber)?.doubleValue ?? 0
             let du = (st["dur"] as? NSNumber)?.doubleValue ?? 0
             if du > 0 { dur = du }
-            pos = p; posAt = nowMs()
+            if paused || rightPlace(p) { if !paused || everPlayed { pos = p; posAt = nowMs() } }
             if !paused { ended = false }
             setPlaying(!paused)
             if paused && everPlayed && du > 0 && p >= du - 900 { finished() }
@@ -268,7 +297,7 @@ final class WebPlayer: NSObject, ObservableObject {
         let p = ((d["pos"] as? NSNumber)?.doubleValue ?? 0) * 1000
         let du = ((d["dur"] as? NSNumber)?.doubleValue ?? 0) * 1000
         if du > 0 { dur = du }
-        pos = p; posAt = nowMs()
+        if paused || rightPlace(p) { if !paused || everPlayed { pos = p; posAt = nowMs() } }
         if ev == "ended" { finished(); return }
         if !paused { ended = false }
         setPlaying(!paused)

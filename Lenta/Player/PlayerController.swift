@@ -33,6 +33,17 @@ final class PlayerController: ObservableObject {
     /// Реальная высота плеера внизу — под неё страница делает отступ
     @Published var dockHeight: CGFloat = 0
     private var expandedAt = Date.distantPast
+    /// С какой секунды продолжить трек, пока он ещё не загружен (после перезапуска приложения)
+    private var resumeAt = 0.0
+    private var saveTimer: Timer?
+
+    /// Что играло перед выходом
+    private struct Session: Codable {
+        var queue: [String]
+        var index: Int
+        var context: String
+        var position: Double
+    }
     private var idleWork: DispatchWorkItem?
 
     private var bag = Set<AnyCancellable>()
@@ -88,6 +99,51 @@ final class PlayerController: ObservableObject {
         s.web.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         s.library.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         setupRemote()
+        restoreSession()
+        saveTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            guard let self, self.playing else { return }
+            self.saveSession()
+        }
+    }
+
+    // MARK: - Плеер переживает закрытие приложения
+
+    func saveSession() {
+        guard has else { return }
+        Prefs.set("session", Session(queue: queue, index: index, context: context, position: position))
+    }
+
+    /// Возвращаем очередь, трек и секунду — на паузе, свёрнутой полоской
+    private func restoreSession() {
+        let stored: Session? = Prefs.get("session", nil)
+        guard let saved = stored, saved.queue.indices.contains(saved.index) else { return }
+        let id = saved.queue[saved.index]
+        let ids = saved.queue.filter { s.library.track($0) != nil }
+        guard s.library.track(id) != nil else { return }
+        // одинаковые треки в очереди различаем по месту
+        let before = saved.queue[..<saved.index].filter { s.library.track($0) != nil }.count
+        expanded = false
+        queue = ids
+        index = before
+        context = saved.context
+        resumeAt = saved.position
+    }
+
+    /// Закрыть плеер совсем (свайп вправо)
+    func close() {
+        s.files.stop()
+        s.web.stop()
+        idleWork?.cancel()
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.9)) {
+            queue = []
+            index = -1
+        }
+        history = []
+        context = ""
+        resumeAt = 0
+        expanded = false
+        Prefs.set("session", Session(queue: [], index: -1, context: "", position: 0))
+        changed()
     }
 
     // MARK: - Что играет
@@ -98,6 +154,13 @@ final class PlayerController: ObservableObject {
     }
 
     var has: Bool { current != nil }
+    var canNext: Bool { queue.count > 1 }
+
+    /// Текущий трек уже открыт в проигрывателе
+    private var loaded: Bool {
+        guard let c = current else { return false }
+        return (c.source == .file ? s.files.trackID : s.web.trackID) == c.id
+    }
 
     var playing: Bool {
         guard let c = current else { return false }
@@ -110,11 +173,13 @@ final class PlayerController: ObservableObject {
 
     var position: Double {
         guard let c = current else { return 0 }
+        guard loaded else { return resumeAt }
         return c.source == .file ? s.files.position : s.web.nowPos() / 1000
     }
 
     var duration: Double {
         guard let c = current else { return 0 }
+        guard loaded else { return c.duration }
         if c.source == .file { return s.files.duration }
         return s.web.dur > 0 ? s.web.dur / 1000 : c.duration
     }
@@ -140,7 +205,7 @@ final class PlayerController: ObservableObject {
 
     /// Коснулись страницы или прокрутили — сворачиваем (но не сразу после раскрытия)
     func collapseFromPage() {
-        guard expanded, has, Date().timeIntervalSince(expandedAt) > 0.6 else { return }
+        guard expanded, has, Date().timeIntervalSince(expandedAt) > 0.3 else { return }
         setExpanded(false)
     }
 
@@ -162,21 +227,23 @@ final class PlayerController: ObservableObject {
         play(ids, start: nil, context: context)
     }
 
-    private func playAt(_ i: Int) {
+    /// Трек всегда идёт с начала; from — только продолжение после перезапуска
+    private func playAt(_ i: Int, from: Double = 0) {
         guard !queue.isEmpty else { return }
         let k = ((i % queue.count) + queue.count) % queue.count
         guard let t = s.library.track(queue[k]) else { return }
         if index >= 0 && index != k { history.append(index); if history.count > 200 { history.removeFirst() } }
         index = k
+        resumeAt = 0
         recentTrackIDs.insert(t.id, at: 0)
         recentTrackIDs = Array(recentTrackIDs.prefix(100))
         Prefs.set("wave.history", recentTrackIDs)
         if t.source == .file {
             s.web.stop()
-            s.files.play(t, url: s.library.fileURL(t))
+            s.files.play(t, url: s.library.fileURL(t), from: from)
         } else {
             s.files.stop()
-            s.web.load(t)
+            s.web.load(t, from: from)
         }
         changed()
     }
@@ -195,9 +262,9 @@ final class PlayerController: ObservableObject {
     func toggle() {
         guard let c = current else { return }
         if c.source == .file {
-            if s.files.trackID == c.id { s.files.toggle() } else { playAt(index) }
+            if s.files.trackID == c.id { s.files.toggle() } else { playAt(index, from: resumeAt) }
         } else {
-            if s.web.trackID == c.id { s.web.toggle() } else { playAt(index) }
+            if s.web.trackID == c.id { s.web.toggle() } else { playAt(index, from: resumeAt) }
         }
     }
 
@@ -222,6 +289,12 @@ final class PlayerController: ObservableObject {
 
     func seek(_ t: Double) {
         guard let c = current else { return }
+        guard loaded else {
+            objectWillChange.send()
+            resumeAt = t
+            saveSession()
+            return
+        }
         if c.source == .file { s.files.seek(t) } else { s.web.seek(t) }
         refreshNowPlaying()
     }
@@ -264,6 +337,7 @@ final class PlayerController: ObservableObject {
 
     /// Что-то поменялось: свет, экран блокировки, фоновый режим
     func changed() {
+        saveSession()
         s.light.refresh()
         refreshNowPlaying()
         s.timers.updateKeepAlive()

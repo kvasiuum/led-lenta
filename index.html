@@ -31,14 +31,14 @@
   [hidden] { display: none !important; }
 
   /* ---------- layout ---------- */
-  .app { max-width: 480px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); display: grid; gap: 16px; }
+  .app { max-width: 480px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   @media (min-width: 900px) {
-    .app { max-width: 1040px; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; padding-top: 40px; }
-    .side { position: sticky; top: 24px; }
+    .app { max-width: 1040px; grid-template-columns: 380px minmax(0, 1fr); gap: 24px; align-items: start; padding-top: 40px; }
+    .side { position: sticky; top: var(--side-top, 24px); }
   }
 
   /* ---------- side: device ---------- */
-  .side { display: grid; gap: 16px; }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .device { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; }
   .device-head { display: flex; align-items: center; gap: 12px; }
   .device-head h1 { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
@@ -81,9 +81,14 @@
   .field + .field { margin-top: 18px; }
   .label { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: 14px; margin: 0 0 6px; }
   .num { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 500; }
-  #homeRainbow { min-height: 44px; margin-bottom: 12px; }
+  .device-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+  .device-actions .btn { padding: 0 10px; white-space: nowrap; }
+  .strip-picker { margin-top: 16px; display: grid; gap: 8px; }
+  .strip-picker h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+  #usedStrips { display: grid; gap: 8px; } #usedStrips:empty { display: none; }
+  .strip-picker .btn { width: 100%; }
+  .power:disabled { opacity: .5; cursor: default; background: rgba(255,255,255,.08) !important; border-color: transparent !important; color: var(--muted) !important; }
   #homeRainbow[aria-pressed=true] { background: var(--text); color: var(--surface); }
-  #homeRainbow[aria-pressed=true]::before { content: "✓"; margin-right: 6px; }
   .device .bright-field { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
 
   /* range */
@@ -98,7 +103,7 @@
   #bright { --c: rgb(255,0,0); }
 
   /* ---------- tabs + panels ---------- */
-  .content { display: grid; gap: 14px; min-width: 0; }
+  .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
   [role=tablist] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px;
     background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
   [role=tab] { min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-weight: 500;
@@ -112,16 +117,18 @@
   .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 
   /* color */
-  .color-grid { display: grid; gap: 22px; }
+  .color-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
   @media (min-width: 900px) { .color-grid { grid-template-columns: 1fr 220px; align-items: center; } }
   .wheel-wrap { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1; margin: 0 auto; touch-action: none; border-radius: 50%; }
   .wheel-wrap:focus-visible { outline-offset: 6px; }
-  #wheel { width: 100%; height: 100%; display: block; cursor: crosshair; border-radius: 50%; }
+  /* the same picture as hue × saturation computed pixel by pixel, but free to draw */
+  #wheel { width: 100%; height: 100%; cursor: crosshair; border-radius: 50%;
+    background: radial-gradient(closest-side, #fff, rgba(255,255,255,0)), conic-gradient(from 90deg, #f00, #f0f, #00f, #0ff, #0f0, #ff0, #f00); }
   #knob { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%;
     border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.4); pointer-events: none; }
-  .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  .swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
   @media (min-width: 900px) { .swatches { grid-template-columns: repeat(4, 1fr); } }
-  .sw { aspect-ratio: 1; min-height: 32px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.1); padding: 0; transition: transform 140ms var(--ease-out); }
+  .sw { aspect-ratio: 1; min-width: 0; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.1); padding: 0; transition: transform 140ms var(--ease-out); }
   .sw:active { transform: scale(0.92); }
 
   /* modes */
@@ -143,7 +150,7 @@
   .divider { border: 0; border-top: 1px solid var(--line); margin: 22px 0 18px; }
 
   /* music */
-  .seg { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); gap: 4px; padding: 4px; background: var(--bg);
+  .seg { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--bg);
     border: 1px solid var(--line); border-radius: var(--r-md); }
   .seg button { min-height: 40px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 15px; font-weight: 500;
     transition: background-color 150ms ease, color 150ms ease; }
@@ -208,6 +215,7 @@
   .pl-actions .btn.primary { display: inline-flex; align-items: center; gap: 6px; padding: 0 18px 0 14px; }
   .pl-actions svg, .icon-btn svg { width: 18px; height: 18px; }
   .icon-btn { width: 44px; padding: 0; display: grid; place-items: center; }
+  #localWave { width: 100%; margin-top: 14px; }
   .sync-btn { width: 100%; margin-top: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .sync-btn svg { width: 18px; height: 18px; }
   .sync-btn[aria-pressed=true] { border-color: #245c32; color: var(--ok); }
@@ -299,7 +307,7 @@
   #bar.docked .bar-seek { margin-top: 4px; }
 
   /* tabs: 4 items; on narrow phones the icon sits above the label */
-  [role=tablist] { grid-template-columns: repeat(4, 1fr) !important; }
+  [role=tablist] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   @media (max-width: 479px) {
     [role=tab] { flex-direction: column; gap: 2px; min-height: 52px; font-size: 13px; }
   }
@@ -361,7 +369,7 @@
     opacity: .38; transition: background-color 700ms ease, opacity 700ms ease; }
   #ambient .b1 { top: -38vmax; left: -30vmax; }
   #ambient .b2 { bottom: -46vmax; right: -34vmax; opacity: .24; }
-  #ambientImg { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(60px) saturate(1.4) brightness(.5);
+  #ambientImg { position: absolute; left: -12%; top: -12%; width: 31%; height: 31%; transform: scale(4); transform-origin: 0 0; object-fit: cover; filter: blur(15px) saturate(1.4) brightness(.5);
     opacity: 0; transition: opacity 800ms ease; }
   #ambient.has-art #ambientImg { opacity: 1; }
   #ambient.has-art .blob { opacity: .12; }
@@ -369,7 +377,6 @@
   /* glass surfaces */
   .device, [role=tablist], .panel, details, #bar, .light-card {
     position: relative; background: var(--glass-bg) !important; border: 1px solid rgba(255,255,255,.1) !important;
-    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 12px 32px rgba(0,0,0,.28);
   }
   /* specular rim: brighter on the top-left and bottom-right edges, like light catching glass */
@@ -403,7 +410,7 @@
   input[type=range] { --c: #fff; }
   #bright { --c: rgb(255,0,0); }
   #meter i { background: #fff; }
-  .light-card { padding: 20px 20px 10px; }
+  .light-card { padding: 20px 20px 16px; }
   .light-card .music-opts { margin-top: 0; padding-top: 0; border-top: 0; }
   .music-opts .field + .field { margin-top: 4px; }
 
@@ -459,8 +466,8 @@
   @media (hover: hover) and (pointer: fine) { #bar .ctl button:not(#barPlay):not([aria-pressed=true]):hover { background: rgba(255,255,255,.08); } }
 
   /* phone: floating widget above the bottom edge */
-  #bar:not(.docked) { left: 50%; right: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: min(560px, calc(100% - 20px));
-    transform: translateX(-50%); padding: 18px 16px 10px; border-top: 1px solid rgba(255,255,255,.1) !important; }
+  #bar:not(.docked) { left: 0; right: 0; margin: 0 auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: min(480px, calc(100% - 32px));
+    touch-action: none; padding: 18px 16px 10px; border-top: 1px solid rgba(255,255,255,.1) !important; }
   #bar:not(.docked) .inner { display: grid !important; grid-template-columns: none !important; grid-template-areas: none !important; }
   #bar:not(.docked) .bar-top, #bar:not(.docked) .ctl, #bar:not(.docked) .bar-seek { grid-area: auto !important; }
   #bar:not(.docked) .ctl { width: 100%; }
@@ -493,7 +500,7 @@
   #bar:not(.docked) #barLevel { display: none; }
   #bar:not(.docked) { padding: 10px 14px 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
   /* floating over text: denser glass so the page behind does not show through the letters */
-  #bar:not(.docked) { background: linear-gradient(180deg, rgba(44,44,50,.72), rgba(26,26,30,.78)) !important; -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%); }
+  #bar:not(.docked) { background: linear-gradient(180deg, rgba(46,46,52,.88), rgba(28,28,32,.92)) !important; -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
 
   .bar-grab { display: none; position: relative; height: 14px; margin: -4px 0 -2px; border: 0; background: none; padding: 0; width: 100%; }
   .bar-grab::before { content: ""; position: absolute; left: 50%; top: 4px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(255,255,255,.35); }
@@ -505,15 +512,26 @@
   #bar.mini .inner { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "top ctl" !important; gap: 4px; align-items: center; }
   #bar.mini .bar-top { grid-area: top !important; gap: 10px; }
   #bar.mini .ctl { grid-area: ctl !important; width: auto; gap: 0; }
-  #bar.mini .bar-seek, #bar.mini #barShuffle, #bar.mini #barPrev, #bar.mini #barRepeat, #bar.mini .bar-sync { display: none !important; }
+  #bar.mini :is(.bar-seek, #barShuffle, #barPrev, #barRepeat, .bar-sync, #barClose):not(.ghost) { display: none !important; }
   #bar.mini #barArt { width: 44px; height: 44px; border-radius: 9px; }
   #bar.mini #barTitle { font-size: 15px; } #bar.mini #barSub { font-size: 13px; }
   #bar.mini .ctl #barPlay { width: 48px; height: 48px; } #bar.mini #barPlay svg { width: 28px; height: 28px; }
   #bar.mini #barMiniProg { display: block; position: absolute; left: 22px; right: 22px; bottom: 3px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.18); overflow: hidden; }
   #barMiniProg i { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
-  @keyframes barIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  #bar.morph .inner { animation: barIn 220ms var(--ease-out); }
-  @media (prefers-reduced-motion: reduce) { #bar.morph .inner { animation: none; } }
+  /* while the player changes size: clip the content; parts that are leaving fade out where they stood */
+  #bar.morphing { overflow: hidden; }
+  #bar .ghost { display: grid !important; position: absolute !important; margin: 0 !important; pointer-events: none; }
+  .bar-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+  #barClose { position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; align-self: start; margin-right: -7px; }
+  #barClose::after { content: ""; position: absolute; inset: -6px; }
+  #bar #barClose svg { width: 18px; height: 18px; }
+  @media (hover: hover) and (pointer: fine) { #barClose:hover { color: #fff; background: rgba(255,255,255,.1); } }
+  @media (max-width: 899px) { .sched-row { grid-template-columns: minmax(0, 1fr); } .sched-form input[type=time] { width: 100%; } }
+  @media (max-width: 379px) {
+    [role=tab] { font-size: 12px; } .seg button { font-size: 13px; padding: 0 2px; }
+    .panel, .device { padding-left: 16px; padding-right: 16px; } .fx-tools .btn { font-size: 14px; padding: 0 8px; }
+    .chips button { font-size: 14px; padding: 0 2px; }
+  }
 
   body.has-bar .app { padding-bottom: 104px !important; }
   body.has-bar #toast { bottom: 96px !important; }
@@ -533,13 +551,21 @@
           <h1>Лента</h1>
           <div id="status" role="status">Не подключено</div>
         </div>
-        <button class="btn primary" id="connect">Подключить</button>
         <button class="icon-round" id="fsBtn" aria-label="Во весь экран" aria-pressed="false" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fsIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
-        <button class="power" id="power" aria-pressed="true" aria-label="Питание" hidden>
+        <button class="power" id="power" aria-pressed="true" aria-label="Питание" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>
         </button>
+      </div>
+
+      <div class="strip" id="strip" aria-hidden="true"></div>
+
+      <!-- «Подключить» и «Отключиться» занимают одно и то же место, поэтому ничего не прыгает -->
+      <div class="device-actions">
+        <button class="btn primary" id="connect">Подключить</button>
+        <button class="btn" id="disconnectStrip" hidden>Отключиться</button>
+        <button type="button" id="homeRainbow" class="btn" aria-pressed="false">Радуга</button>
       </div>
 
       <div class="ios-help" id="iosHelp" hidden>
@@ -551,8 +577,7 @@
         <p class="hint">Если стоит расширение WebBLE для Safari, страница подхватит его сама.</p>
       </div>
 
-      <button id="disconnectStrip" class="btn" hidden>Отключиться</button>
-      <div id="stripPicker" hidden>
+      <div class="strip-picker" id="stripPicker" hidden>
         <div id="usedStrips"></div>
         <button class="btn" id="otherStrip">Другие Bluetooth-устройства</button>
       </div>
@@ -567,9 +592,7 @@
         <button class="btn" id="connectAll" style="margin-top:12px;width:100%">Показать все устройства</button>
       </div>
 
-      <div class="strip" id="strip" aria-hidden="true"></div>
       <div class="field bright-field">
-        <button type="button" id="homeRainbow" class="btn" aria-pressed="false">Радуга</button>
         <div class="label"><label for="bright">Яркость</label><span class="num"><span id="brVal">100</span>%</span></div>
         <input type="range" id="bright" min="1" max="100" value="100">
       </div>
@@ -595,7 +618,7 @@
       <div class="color-grid">
         <div class="wheel-wrap" id="wheelWrap" tabindex="0" role="slider" aria-label="Цветовой круг"
              aria-valuetext="" aria-describedby="wheelHelp">
-          <canvas id="wheel"></canvas>
+          <div id="wheel"></div>
           <div id="knob"></div>
         </div>
         <div>
@@ -787,6 +810,7 @@
         <img id="barImg" alt="" hidden>
       </div>
       <div class="meta"><div id="barTitle">—</div><div id="barSub"></div></div>
+      <button id="barClose" aria-label="Закрыть плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
     </div>
     <div class="bar-seek">
       <span id="tCur">0:00</span>
@@ -886,7 +910,7 @@
     if (busy) return; busy = true;
     while (pending.size && ch) {
       const [key, bytes] = pending.entries().next().value; pending.delete(key);
-      try { ch.writeValueWithoutResponse ? await ch.writeValueWithoutResponse(bytes) : await ch.writeValue(bytes); }
+      try { await withTimeout(ch.writeValueWithoutResponse ? ch.writeValueWithoutResponse(bytes) : ch.writeValue(bytes), 2000); }
       catch (e) { console.warn('write failed', e); }
       await sleep(20);
     }
@@ -901,6 +925,7 @@
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
   let reconnecting = false, userDisconnect = false;
 
+  function paintConn(on) { $('connect').hidden = on; $('disconnectStrip').hidden = !on; $('power').disabled = !on; }
   async function attach() {
     setStatus('Подключаюсь…');
     const server = await withTimeout(device.gatt.connect(), 10000);
@@ -908,8 +933,7 @@
     const service = await server.getPrimaryService(elk ? ELK_SERVICE : SERVICE);
     ch = await service.getCharacteristic(elk ? ELK_CHAR : CHAR);
     setStatus(device.name || 'Подключено', 'on');
-    $('connect').hidden = true; $('power').hidden = false; $('connectHelp').hidden = true;
-    $('disconnectStrip').hidden = false;
+    paintConn(true); $('connectHelp').hidden = true;
     $('stripPicker').hidden = true;
     const previous = store.get('usedStrips', []);
     store.set('usedStrips', [device.id, ...previous.filter(id => id !== device.id)]);
@@ -922,18 +946,16 @@
     d.addEventListener('gattserverdisconnected', onDisconnected);
   }
   async function onDisconnected() {
-    ch = null; pending.clear();
-    $('power').hidden = true;
-    $('disconnectStrip').hidden = true;
-    if (userDisconnect) { $('connect').hidden = false; setStatus('Не подключено'); return; }
+    ch = null; pending.clear(); paintConn(false);
+    if (userDisconnect) { setStatus('Не подключено'); return; }
     // the strip dropped the link (e.g. the phone app grabbed it): try to get it back on our own
     for (let i = 1; i <= 4; i++) {
       setStatus(`Переподключаюсь… (${i})`);
       try { await attach(); return; } catch {}
       await sleep(1500 * i);
+      if (ch || userDisconnect) return;                            // connected by hand or cancelled meanwhile
     }
     setStatus('Соединение потеряно', 'err');
-    $('connect').hidden = false; $('connect').textContent = 'Переподключить';
   }
 
   // devices this site was already allowed to use, so no picker is needed
@@ -983,7 +1005,9 @@
   }
   $('disconnectStrip').onclick = () => {
     userDisconnect = true;
-    device?.gatt.disconnect();
+    try { device?.gatt.disconnect(); } catch {}
+    // answer the tap at once: some browsers report the disconnect late or never
+    ch = null; pending.clear(); paintConn(false); setStatus('Не подключено');
   };
   $('connect').onclick = async () => {
     const bt = getBT();
@@ -1107,26 +1131,9 @@
     return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0 };
   }
 
-  const cv = $('wheel'), wrap = $('wheelWrap'), knob = $('knob');
-  let sel = store.get('hs', { h: 0, s: 1 });
-  let drawnSize = 0;
-  function drawWheel() {
-    const css = wrap.clientWidth; if (!css) return;
-    const S = Math.round(css * Math.min(2, window.devicePixelRatio || 1));
-    if (S !== drawnSize) {
-      cv.width = cv.height = S; drawnSize = S;
-      const ctx = cv.getContext('2d'), img = ctx.createImageData(S, S), d = img.data, R = S / 2;
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const dx = x + 0.5 - R, dy = y + 0.5 - R, dist = Math.hypot(dx, dy), i = (y * S + x) * 4;
-        const a = clamp(R - dist, 0, 1); if (!a) continue;
-        const h = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360;
-        const [r, g, b] = hsv2rgb(h, Math.min(1, dist / R), 1);
-        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a * 255;
-      }
-      ctx.putImageData(img, 0, 0);
-    }
-    placeKnob();
-  }
+  const wrap = $('wheelWrap'), knob = $('knob');
+  let sel = store.get('hs', { h: 0, s: 1 }), selSave = 0;
+  const drawWheel = () => { if (wrap.clientWidth) placeKnob(); };
   function placeKnob() {
     const R = wrap.clientWidth / 2, a = sel.h * Math.PI / 180;
     knob.style.left = (R + Math.cos(a) * sel.s * R) + 'px';
@@ -1137,7 +1144,7 @@
     const rgb = currentRGB();
     knob.style.background = `rgb(${rgb})`;
     wrap.setAttribute('aria-valuetext', `R ${rgb[0]}, G ${rgb[1]}, B ${rgb[2]}`);
-    placeKnob(); store.set('hs', sel);
+    placeKnob(); clearTimeout(selSave); selSave = setTimeout(() => store.set('hs', sel), 200);
     $('bright').style.setProperty('--c', `rgb(${rgb})`);
     setAmbientColor(rgb);
     if (!musicActive() && (sendIt || nowState === 'color')) setNow('color');
@@ -1259,10 +1266,16 @@
   }
 
   /* ---------- players: local files and SoundCloud share one bottom bar ---------- */
-  const sc = { widget: null, ready: false, playing: false, pos: 0, dur: 0, sounds: [], index: -1, url: '', title: '', cover: '', autoplay: false, guard: 0, after: 0, gen: 0 };
+  const sc = { widget: null, ready: false, playing: false, pos: 0, dur: 0, sounds: [], index: -1, url: '', title: '', cover: '', autoplay: false, guard: 0, after: 0, gen: 0,
+    start: null, resume: null, saved: null, closedAt: 0 };
   const art300 = u => u ? u.replace('-large.', '-t300x300.') : '';
   const soundArt = s => s ? (s.artwork_url || (s.user && s.user.avatar_url) || '') : '';
   const scSound = () => sc.sounds[sc.index] || null;
+  const scLoaded = () => sc.ready && sc.sounds.length > 0;
+  // «назад» в случайном порядке возвращает к тому, что правда играло
+  const past = { file: [], sc: [] };
+  const remember = (k, i) => { if (i >= 0) { past[k].push(i); if (past[k].length > 200) past[k].shift(); } };
+  const prevIndex = (k, i, n) => { const h = past[k].pop(); return shuffle && h !== undefined && h < n ? h : (i - 1 + n) % n; };
 
   const P = {
     file: {
@@ -1271,29 +1284,43 @@
       title: () => tracks[cur] ? tracks[cur].name.replace(/\.[^.]+$/, '') : '',
       artist: () => 'Свой трек',
       art: () => '',
-      pos: () => audio.currentTime, dur: () => audio.duration || 0,
-      toggle: () => { ensureCtx(); audio.paused ? audio.play().catch(() => {}) : audio.pause(); },
-      next: () => { const i = pickNext(cur, tracks.length, false); if (i !== null) playTrack(i); },
-      prev: () => audio.currentTime > 3 ? (audio.currentTime = 0) : playTrack(shuffle ? rnd(tracks.length, cur) : cur - 1),
-      seek: s => { audio.currentTime = s; },
+      pos: () => fileResume || audio.currentTime, dur: () => audio.duration || 0,
+      toggle: () => { wireFile(); audio.paused ? audio.play().catch(() => {}) : audio.pause(); },
+      canNext: () => tracks.length > 1,
+      next: () => { const i = pickNext(cur, tracks.length, false); if (i !== null) { remember('file', cur); playTrack(i); } },
+      prev: () => P.file.pos() > 3 ? P.file.seek(0) : playTrack(prevIndex('file', cur, tracks.length)),
+      seek: s => { fileResume = 0; audio.currentTime = s; },
       pause: () => audio.pause(),
     },
     sc: {
-      has: () => sc.ready && sc.sounds.length > 0,
+      // saved = what was playing before the page was closed; it stands in until the playlist loads again
+      has: () => scLoaded() || !!sc.saved,
       playing: () => sc.playing,
-      title: () => (scSound() && scSound().title) || sc.title || 'SoundCloud',
-      artist: () => { const s = scSound(); return s && s.user ? s.user.username : ''; },
-      art: () => art300(soundArt(scSound())) || sc.cover,
+      title: () => (scSound() && scSound().title) || (sc.saved && sc.saved.title) || sc.title || 'SoundCloud',
+      artist: () => { const s = scSound(); return s && s.user ? s.user.username : (sc.saved && sc.saved.artist) || ''; },
+      art: () => art300(soundArt(scSound())) || (sc.saved && sc.saved.art) || sc.cover,
       pos: () => sc.pos / 1000, dur: () => sc.dur / 1000,
       toggle: () => {
-        if (!sc.widget || !sc.ready) return;
+        if (!scLoaded()) {
+          if (!sc.saved) return;
+          sc.autoplay = true;                                        // starts as soon as the playlist is there
+          if (sc.failed) openSc(sc.saved.url, true, sc.saved);
+          else toast('Загружаю плейлист…');
+          return;
+        }
+        if (sc.resume) { const m = sc.resume; return scPlay(m.i, m.ms); }
         if (sc.index < 0) return scPlay(shuffle ? rnd(sc.sounds.length, -1) : 0);
         sc.playing ? sc.widget.pause() : sc.widget.play();
       },
-      next: () => { const i = pickNext(sc.index, sc.sounds.length, false); if (i !== null) scPlay(i); },
-      prev: () => sc.pos > 3000 ? sc.widget.seekTo(0)
-        : scPlay(shuffle ? rnd(sc.sounds.length, sc.index) : (sc.index - 1 + sc.sounds.length) % sc.sounds.length),
-      seek: s => sc.widget && sc.widget.seekTo(s * 1000),
+      canNext: () => sc.sounds.length > 1,
+      next: () => { if (!scLoaded()) return; const i = pickNext(sc.index, sc.sounds.length, false); if (i !== null) { remember('sc', sc.index); scPlay(i); } },
+      prev: () => { if (!scLoaded()) return; sc.pos > 3000 ? P.sc.seek(0) : scPlay(prevIndex('sc', sc.index, sc.sounds.length)); },
+      seek: s => {
+        sc.pos = s * 1000; sc.posAt = performance.now(); sc.start = null;
+        if (sc.resume) sc.resume.ms = sc.pos;
+        else if (sc.widget && sc.ready) sc.widget.seekTo(sc.pos);
+        refreshBar();
+      },
       pause: () => sc.widget && sc.ready && sc.widget.pause(),
     }
   };
@@ -1331,18 +1358,138 @@
   // phones: the player lives as a slim pill and expands on tap; it folds back on tab switch, scroll or a tap elsewhere
   let barMini = true, yAtExpand = 0;
   collapsePlayer = () => { if (!barMini) setMini(true); };
+  const calm = () => reduceMotion.matches;
+  const DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)';                   // the iOS sheet curve, same as in Vaul
+  const SHARED = ['barArt', 'barMeta', 'barPlay', 'barNext'], EXTRA = ['barGrab', 'barSync', 'barClose', 'barSeekRow', 'barShuffle', 'barPrev', 'barRepeat'];
+  document.querySelector('#bar .meta').id = 'barMeta'; document.querySelector('.bar-seek').id = 'barSeekRow';
+  let endMorph = null;
+  // One continuous move between the pill and the card: the cover, title and play button travel to their new places,
+  // the rest fades. It starts from what is on screen right now, so it can be reversed halfway.
+  function morph(change) {
+    const bar = $('bar'), shown = id => $(id).offsetWidth > 0;
+    const box = (id, o) => { const q = $(id).getBoundingClientRect(); return { x: q.left - o.left, y: q.top - o.top, w: q.width, h: q.height }; };
+    const b0 = bar.getBoundingClientRect(), from = {}, had = {};
+    SHARED.forEach(id => { from[id] = box(id, b0); });
+    EXTRA.forEach(id => { if (shown(id) && !$(id).classList.contains('ghost')) had[id] = box(id, b0); });
+    if (endMorph) endMorph();
+    change();
+    const b1 = bar.getBoundingClientRect(), inner = bar.querySelector('.inner').getBoundingClientRect(), to = {};
+    SHARED.forEach(id => { to[id] = box(id, b1); });                  // measured before anything starts to move
+    const opts = { duration: calm() ? 160 : barMini ? 340 : 400, easing: DRAWER }, all = [];
+    const go = (el, frames, o) => all.push(el.animate(frames, { ...opts, ...o }));
+    if (calm()) { go(bar.querySelector('.inner'), [{ opacity: 0 }, { opacity: 1 }]); }
+    else {
+      bar.classList.add('morphing');
+      go(bar, [{ height: b0.height + 'px', transform: `translate(${b0.left - b1.left}px, ${b0.bottom - b1.bottom}px)` }, { height: b1.height + 'px', transform: 'none' }]);
+      SHARED.forEach(id => {
+        const a = from[id], b = to[id], k = id === 'barMeta' ? 1 : a.w / b.w;
+        go($(id), [{ transformOrigin: '0 0', transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${k})` }, { transformOrigin: '0 0', transform: 'none' }]);
+      });
+      EXTRA.forEach(id => {
+        const el = $(id), a = had[id];
+        if (shown(id)) { if (!a) go(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 110, fill: 'backwards', easing: 'ease' }); return; }
+        if (!a) return;
+        el.classList.add('ghost');
+        Object.assign(el.style, { left: a.x - (inner.left - b1.left) + 'px', top: a.y - (inner.top - b1.top) + 'px', width: a.w + 'px', height: a.h + 'px' });
+        go(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'forwards', easing: 'ease' });
+      });
+    }
+    const end = () => {
+      if (endMorph !== end) return;
+      endMorph = null; bar.classList.remove('morphing');
+      EXTRA.forEach(id => { const el = $(id); if (el.classList.contains('ghost')) { el.classList.remove('ghost'); Object.assign(el.style, { left: '', top: '', width: '', height: '' }); } });
+      all.forEach(a => a.cancel());
+    };
+    endMorph = end;
+    Promise.all(all.map(a => a.finished)).then(end, () => {});
+  }
   function setMini(on, anim = true) {
-    const bar = $('bar');
+    const bar = $('bar'), top = bar.querySelector('.bar-top');
     if (dockMq.matches) on = false;
-    const changed = barMini !== on;
-    barMini = on;
-    bar.classList.toggle('mini', on);
-    document.body.classList.toggle('bar-full', !on && !bar.hidden && !dockMq.matches);
-    if (!on) yAtExpand = scrollY;
-    if (changed && anim) { bar.classList.remove('morph'); void bar.offsetWidth; bar.classList.add('morph'); }
+    const change = () => {
+      barMini = on;
+      bar.classList.toggle('mini', on);
+      document.body.classList.toggle('bar-full', !on && !bar.hidden && !dockMq.matches);
+      if (on) { top.tabIndex = 0; top.setAttribute('role', 'button'); top.setAttribute('aria-label', 'Развернуть плеер'); }
+      else for (const a of ['tabindex', 'role', 'aria-label']) top.removeAttribute(a);
+      if (!on) yAtExpand = scrollY;
+    };
+    if (barMini !== on && anim && !bar.hidden && !dockMq.matches) morph(change);
+    else { if (endMorph) endMorph(); change(); }
+    bar.style.transform = '';
   }
   $('bar').addEventListener('click', e => { if (barMini && !dockMq.matches && !e.target.closest('button')) setMini(false); });
+  document.querySelector('.bar-top').addEventListener('keydown', e => { if (barMini && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setMini(false); } });
   $('barGrab').onclick = () => setMini(true);
+  $('barClose').onclick = () => closePlayer();
+
+  /* gestures on the phone player: pill → right closes, ← left next track, ↑ opens; card ↓ folds.
+     It follows the finger and commits on distance (80 px) or on a flick (0.4 px/ms, as in Vaul). */
+  (() => {
+    const bar = $('bar'), top = bar.querySelector('.bar-top');
+    const rubber = (d, dim) => Math.sign(d) * (Math.abs(d) * dim * 0.55) / (dim + 0.55 * Math.abs(d));
+    let g = null, eatClick = false;
+    const back = (el, from) => { el.style.transform = el.style.opacity = ''; if (!calm()) el.animate([from, { transform: 'none', opacity: 1 }], { duration: 320, easing: DRAWER }); };
+    bar.addEventListener('pointerdown', e => {
+      eatClick = false;
+      if (dockMq.matches || g || !e.isPrimary || (e.pointerType === 'mouse' && e.button) || e.target.closest('input')) return;
+      g = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: '', dx: 0, dy: 0, pts: [[e.timeStamp, e.clientX, e.clientY]] };
+    });
+    bar.addEventListener('pointermove', e => {
+      if (!g || e.pointerId !== g.id) return;
+      g.pts.push([e.timeStamp, e.clientX, e.clientY]); while (g.pts.length > 2 && e.timeStamp - g.pts[0][0] > 90) g.pts.shift();
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.axis) {
+        if (Math.hypot(dx, dy) < 10) return;
+        g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if (g.axis === 'x' && !barMini) { g = null; return; }
+        g.x = e.clientX; g.y = e.clientY; eatClick = true;          // no jump by the 10 px already travelled
+        try { bar.setPointerCapture(g.id); } catch {}
+        if (endMorph) endMorph();
+        return;
+      }
+      g.dx = dx; g.dy = dy;
+      if (g.axis === 'x') {
+        const can = active && P[active].canNext();
+        bar.style.transform = dx > 0 ? `translateX(${dx}px)` : ''; bar.style.opacity = dx > 0 ? Math.max(.35, 1 - dx / 420) : '';
+        const left = dx < 0 ? (can ? dx : rubber(dx, 60)) : 0;
+        top.style.transform = left ? `translateX(${left}px)` : ''; top.style.opacity = left && can ? Math.max(0, 1 + left / 170) : '';
+      } else {
+        const free = barMini ? dy < 0 : dy > 0;
+        bar.style.transform = `translateY(${free && !barMini ? dy : rubber(dy, free ? 90 : 40)}px)`;
+      }
+    });
+    const release = e => {
+      if (!g || e.pointerId !== g.id) return;
+      const s = g; g = null;
+      if (!s.axis) return;
+      setTimeout(() => { eatClick = false; }, 60);
+      const a = s.pts[0], b = s.pts[s.pts.length - 1], dt = Math.max(1, b[0] - a[0]), ok = e.type === 'pointerup';
+      const go = (d, v, sign) => ok && d * sign > 0 && (d * sign > 80 || (v * sign > 0.4 && d * sign > 12)) && v * sign > -0.1;
+      if (s.axis === 'x') {
+        const v = (b[1] - a[1]) / dt, from = { transform: bar.style.transform || 'none', opacity: bar.style.opacity || 1 };
+        if (go(s.dx, v, 1)) {
+          const done = () => { bar.style.transform = bar.style.opacity = ''; closePlayer(); };
+          if (calm()) return done();
+          bar.animate([from, { transform: `translateX(${innerWidth}px)`, opacity: 0 }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).finished.then(done, done);
+          return;
+        }
+        if (s.dx > 0) return back(bar, from);
+        const t = { transform: top.style.transform || 'none', opacity: top.style.opacity || 1 };
+        if (go(s.dx, v, -1) && active && P[active].canNext()) {
+          top.style.transform = top.style.opacity = '';
+          P[active].next();                                          // sound first, the picture follows
+          if (!calm()) top.animate([{ transform: 'translateX(56px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: DRAWER });
+        } else back(top, t);
+      } else {
+        const v = (b[2] - a[2]) / dt, want = barMini ? -1 : 1, d = s.dy * want;
+        if (ok && d > 0 && (d > 40 || v * want > 0.4)) setMini(!barMini);
+        else back(bar, { transform: bar.style.transform || 'none', opacity: 1 });
+      }
+    };
+    bar.addEventListener('pointerup', release); bar.addEventListener('pointercancel', release);
+    bar.addEventListener('click', e => { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  })();
   addEventListener('scroll', () => { if (!barMini && Math.abs(scrollY - yAtExpand) > 40) setMini(true); }, { passive: true });
   document.addEventListener('pointerdown', e => { if (!barMini && !dockMq.matches && !$('bar').contains(e.target)) setMini(true); }, true);
   dockBar();
@@ -1366,18 +1513,63 @@
     act('seekto', d => active && P[active].seek(d.seekTime));
   }
   let lastMetaKey = '', lastPlayingIcon = null;
+  const setText = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+
+  function closePlayer() {
+    const was = active;
+    if (was) P[was].pause();
+    active = null;
+    if (was === 'sc') {
+      clearTimeout(sc.guard); clearTimeout(sc.after);
+      Object.assign(sc, { playing: false, index: -1, pos: 0, start: null, resume: null, saved: null, autoplay: false, closedAt: performance.now() });
+      renderPl(); renderPlHead();
+    } else if (was === 'file') { cur = -1; fileResume = 0; audio.removeAttribute('src'); audio.load(); renderTracks(); }
+    store.set('player', null);
+    setMini(true, false); refreshBar(); refreshLoop();
+  }
+
+  /* what was playing survives closing the page: track, position, playlist */
+  let savedAt = 0;
+  function saveSession(force) {
+    const now = performance.now();
+    if (!active || (!force && now - savedAt < 3000)) return;
+    savedAt = now;
+    if (active === 'file') {
+      const t = tracks[cur]; if (t && t.id != null) store.set('player', { src: 'file', id: t.id, pos: P.file.pos() });
+    } else if (scLoaded() && sc.index >= 0) {
+      const s = scSound();
+      store.set('player', { src: 'sc', url: sc.url, i: sc.index, id: s.id || 0, pos: scNow(), dur: sc.dur,
+        title: P.sc.title(), artist: P.sc.artist(), art: P.sc.art(), list: sc.title, cover: sc.cover });
+    }
+  }
+  addEventListener('pagehide', () => saveSession(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveSession(true); });
+  async function restoreSession() {
+    const m = store.get('player', null);
+    if (!m || active) return;
+    if (m.src === 'file') {
+      const i = tracks.findIndex(t => t.id === m.id); if (i < 0) return;
+      cur = i; fileResume = m.pos || 0; audio.src = tracks[i].url; active = 'file';
+      setSource('file'); renderTracks(); refreshBar();
+    } else if (m.src === 'sc' && m.url) {
+      active = 'sc'; setSource('sc'); openSc(m.url, false, m);
+    }
+  }
   function refreshBar() {
     const p = active && P[active];
     const show = !!(p && p.has());
-    if ($('bar').hidden === show) { $('bar').hidden = !show; placeLightOpts(); }
+    if ($('bar').hidden === show) {
+      $('bar').hidden = !show; placeLightOpts();
+      if (show && !dockMq.matches && !calm()) $('bar').animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: DRAWER });
+    }
     document.body.classList.toggle('has-bar', show && !dockMq.matches);
     if (!show) { setAmbientArt(''); return; }
     $('barSync').hidden = !(active === 'sc' && sc.playing && !tabSrc && canCapture && wave.failed);
-    $('barTitle').textContent = p.title();
+    setText('barTitle', p.title());
     const who = p.artist();
-    $('barSub').textContent = who || (active === 'sc' ? 'SoundCloud' : '');
-    if (!barSeeking) $('tCur').textContent = fmt(p.pos());
-    $('tDur').textContent = '−' + fmt(Math.max(0, p.dur() - (barSeeking ? +$('barSeek').value : p.pos())));
+    setText('barSub', who || (active === 'sc' ? 'SoundCloud' : ''));
+    if (!barSeeking) setText('tCur', fmt(p.pos()));
+    setText('tDur', '−' + fmt(Math.max(0, p.dur() - (barSeeking ? +$('barSeek').value : p.pos()))));
     setAmbientArt(p.playing() ? p.art() : '');
     const art = p.art(), img = $('barImg');
     if (art) { if (img.getAttribute('src') !== art) img.src = art; img.hidden = false; } else img.hidden = true;
@@ -1525,26 +1717,30 @@
     renderTracks();
     if (failed) toast(failed === fresh.length ? 'Не удалось сохранить: треки пропадут после перезагрузки' : `Не хватило места: ${failed} ${plural(failed, 'трек', 'трека', 'треков')} не сохранено`);
   };
-  loadSavedTracks();
+  loadSavedTracks().then(restoreSession);
+  let fileResume = 0;                                                // position to continue from after a reload
+  function wireFile() {
+    ensureCtx();
+    if (!mediaSrc) { mediaSrc = actx.createMediaElementSource(audio); mediaSrc.connect(actx.destination); mediaSrc.connect(bus); }
+  }
   function playTrack(i) {
     if (!tracks.length) return;
     cur = (i + tracks.length) % tracks.length;
-    ensureCtx();
-    if (!mediaSrc) { mediaSrc = actx.createMediaElementSource(audio); mediaSrc.connect(actx.destination); mediaSrc.connect(bus); }
+    wireFile(); fileResume = 0;
     setActive('file');
     audio.src = tracks[cur].url;
     audio.loop = repeat === 'one';
     audio.play().catch(() => {});
-    renderTracks(); refreshBar();
+    renderTracks(); refreshBar(); saveSession(true);
   }
   audio.addEventListener('ended', () => {
     if (repeat === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
-    const i = pickNext(cur, tracks.length, true); if (i !== null) playTrack(i); else refreshBar();
+    const i = pickNext(cur, tracks.length, true); if (i !== null) { remember('file', cur); playTrack(i); } else refreshBar();
   });
   audio.addEventListener('play', () => { setActive('file'); refreshBar(); refreshLoop(); });
-  audio.addEventListener('pause', () => { refreshBar(); refreshLoop(); });
-  audio.addEventListener('loadedmetadata', refreshBar);
-  audio.addEventListener('timeupdate', () => { if (active === 'file') refreshBar(); });
+  audio.addEventListener('pause', () => { refreshBar(); refreshLoop(); if (active === 'file') saveSession(true); });
+  audio.addEventListener('loadedmetadata', () => { if (fileResume) { audio.currentTime = Math.min(fileResume, audio.duration || fileResume); fileResume = 0; } refreshBar(); });
+  audio.addEventListener('timeupdate', () => { if (active === 'file') { refreshBar(); if (!audio.paused) saveSession(); } });
 
   /* ---------- SoundCloud: hidden official widget + our own playlist view ---------- */
   let scApi = null;
@@ -1634,8 +1830,12 @@
     link.searchParams.set('secret_token', secret[1]);
     return link.href;
   }
-  async function openSc(url, autoplay) {
-    try { await loadScApi(); } catch { scApi = null; toast('Не удалось загрузить SoundCloud. Проверь интернет'); return; }
+  // back = the saved session: open the playlist quietly, on the same track and second
+  async function openSc(url, autoplay, back) {
+    if (back) { Object.assign(sc, { saved: back, pos: back.pos || 0, dur: back.dur || 0, failed: false }); refreshBar(); }
+    try { await loadScApi(); }
+    catch { scApi = null; sc.failed = true; if (!back || autoplay) toast('Не удалось загрузить SoundCloud. Проверь интернет'); return; }
+    if (back && sc.saved !== back) return;                           // closed or replaced while loading
     // the same playlist again: just play it, don't reload and restart it
     if (url === sc.url && sc.widget && sc.ready && sc.sounds.length) {
       if (autoplay && !sc.playing) P.sc.toggle();
@@ -1644,12 +1844,15 @@
     if (sc.widget && sc.ready && sc.playing) sc.widget.pause();
     clearTimeout(sc.guard); clearTimeout(sc.after); clearTimeout(sc.retry); clearTimeout(sc.loadTimer);
     // everything the previous playlist still has in flight is ignored from here on
-    Object.assign(sc, { url, ready: false, loaded: false, playing: false, pos: 0, dur: 0, sounds: [], index: -1, autoplay: !!autoplay, gen: sc.gen + 1 });
+    Object.assign(sc, { url, ready: false, loaded: false, failed: false, playing: false, pos: back ? back.pos || 0 : 0, dur: back ? back.dur || 0 : 0, sounds: [], index: -1,
+      autoplay: !!autoplay || !!(back && sc.autoplay), gen: sc.gen + 1, start: null, resume: null, saved: back || null });
+    past.sc = [];
     Object.assign(wave, { key: null, n: null, onset: null, tempo: null, ready: false, failed: false });
-    const it = saveToLib(url);
+    const keep = !back || lib.some(l => l.url === url);               // a tile removed from the library stays removed
+    const it = keep ? saveToLib(url) : { title: back.list, art: back.cover };
     sc.title = it.title; sc.cover = it.art;
     fetchMeta(url).then(m => {
-      if (!m) return;
+      if (!m || !keep) return;
       const upd = saveToLib(url, m);
       if (sc.url === url) { sc.title = upd.title; sc.cover = upd.art; renderPlHead(); }
     });
@@ -1665,7 +1868,8 @@
     sc.loadTimer = setTimeout(() => {
       if (gen !== sc.gen || sc.ready) return;
       $('plSub').textContent = 'Не загрузилось. Нажми на плейлист ещё раз';
-      toast('SoundCloud не ответил. Проверь интернет и нажми на плейлист ещё раз');
+      sc.failed = true;
+      if (!sc.saved || sc.autoplay) toast('SoundCloud не ответил. Проверь интернет и нажми на плейлист ещё раз');
     }, 15000);
   }
 
@@ -1679,6 +1883,16 @@
       sc.sounds = list.map((s, i) => (!s.title && sc.sounds[i] && sc.sounds[i].title) ? sc.sounds[i] : s);
       sc.loaded = true;
       renderPl(); renderPlHead(); refreshBar();
+      if (sc.saved && sc.sounds.length) {
+        const m = sc.saved, byId = m.id ? sc.sounds.findIndex(s => s.id === m.id) : -1, i = byId >= 0 ? byId : m.i;
+        if (sc.sounds[i]) {
+          const ms = sc.pos;
+          sc.saved = null; sc.index = i; sc.resume = { i, ms };
+          sc.dur = sc.sounds[i].duration || sc.dur;
+          renderPl(); refreshBar();
+          if (sc.autoplay) { sc.autoplay = false; scPlay(i, ms); }
+        }
+      }
       if (sc.autoplay && sc.sounds.length) { sc.autoplay = false; scPlay(shuffle ? rnd(sc.sounds.length, -1) : 0); }
       const it = lib.find(l => l.url === sc.url);
       if (it && !it.art && sc.sounds[0] && soundArt(sc.sounds[0])) saveToLib(sc.url, { art: art300(soundArt(sc.sounds[0])) });
@@ -1687,10 +1901,23 @@
     });
   }
 
-  function scPlay(i) {
-    if (!sc.widget || !sc.ready || !sc.sounds.length) return;
+  // The widget keeps the last position of every track and continues from it when it comes round again.
+  // Here a track always starts from `ms` (0 unless a saved session is being continued): seek before play,
+  // then watch the first seconds and pull it back if the widget jumped to the old place anyway.
+  function scPlay(i, ms = 0, again = 0) {
+    if (!sc.widget || !scLoaded() || !sc.sounds[i]) return;
     ensureCtx();
-    sc.widget.skip(i); sc.widget.play();
+    Object.assign(sc, { index: i, pos: ms, posAt: performance.now(), dur: sc.sounds[i].duration || 0, resume: null, saved: null, closedAt: 0,
+      start: { i, ms, seen: false, at: performance.now(), tries: 0, fixed: 0 } });
+    sc.widget.skip(i); sc.widget.seekTo(ms); sc.widget.play();
+    if (sc.sounds[i].waveform_url) loadWave(sc.sounds[i]);
+    renderPl(); refreshBar();
+    const st = sc.start;
+    clearTimeout(sc.after);
+    sc.after = setTimeout(() => {
+      if (sc.start !== st || st.seen) return;
+      sc.widget.getCurrentSoundIndex(now => { if (sc.start === st && !st.seen) { if (now === i) scSeen(st); else if (again < 3) scPlay(i, ms, again + 1); } });
+    }, 900);
     clearTimeout(sc.guard);
     const gen = sc.gen;
     // a slow network can take a few seconds to start; only call it blocked if the widget really stayed paused
@@ -1702,6 +1929,21 @@
         toast('Браузер не дал включить звук. Нажми play в плеере SoundCloud');
       });
     }, 7000);
+  }
+  function scSeen(st) { if (!st.seen) { st.seen = true; st.at = performance.now(); } }
+  // true = this position belongs to the old place or the old track, don't show it
+  function scWrongPlace(p, soundId) {
+    const st = sc.start; if (!st) return false;
+    const now = performance.now();
+    if (!st.seen) { const s = sc.sounds[st.i]; if (soundId && s && s.id === soundId) scSeen(st); else return true; }
+    if (now - st.at > 4000 || st.tries >= 6) { sc.start = null; return false; }
+    if (p <= st.ms + (now - st.at) + 1500 && p >= st.ms - 1500) {
+      st.good = st.good || now; if (now - st.good > 1200) sc.start = null;   // settled: later jumps are the listener's own
+      return false;
+    }
+    st.good = 0;
+    if (now - st.fixed > 500) { st.fixed = now; st.tries++; sc.widget.seekTo(st.ms); }
+    return true;
   }
   function showWidget(on) {
     $('scFrame').classList.toggle('show', on);
@@ -1717,13 +1959,19 @@
     on(E.READY, () => { if (sc.ready) return; sc.ready = true; clearTimeout(sc.loadTimer); renderPlHead(); loadSounds(0, sc.gen); });
     on(E.PLAY, () => {
       if (!sc.ready) return;
+      if (sc.closedAt && performance.now() - sc.closedAt < 1500) { sc.widget.pause(); return; }   // a late start after closing
       const gen = sc.gen;
-      sc.playing = true; clearTimeout(sc.guard); clearTimeout(sc.after);
+      sc.closedAt = 0; sc.playing = true; sc.posAt = performance.now(); clearTimeout(sc.guard);
       if (sc.widget && $('scFrame').classList.contains('show') && !sc.userShown) showWidget(false);
       setActive('sc');
       sc.widget.getCurrentSoundIndex(i => {
         if (gen !== sc.gen) return;
-        sc.index = i; renderPl(); refreshBar();
+        const st = sc.start;
+        if (st && !st.seen) { if (i !== st.i) return; scSeen(st); }   // still leaving the previous track
+        else if (i !== sc.index) {                                     // switched inside the SoundCloud player itself
+          sc.index = i; sc.pos = 0; sc.start = { i, ms: 0, seen: true, at: performance.now(), tries: 0, fixed: 0 };
+        }
+        renderPl(); refreshBar(); saveSession(true);
         // the full data of the playing track (a long playlist hands out only ids for later tracks at first)
         sc.widget.getCurrentSound(s => {
           if (gen !== sc.gen || sc.index !== i || !s) return;
@@ -1744,26 +1992,20 @@
       sc.widget.getDuration(d => { if (gen === sc.gen) { sc.dur = d; refreshBar(); } });
       renderPlHead(); refreshBar(); refreshLoop();
     });
-    on(E.PAUSE, () => { if (!sc.ready) return; sc.playing = false; renderPlHead(); renderPl(); refreshBar(); refreshLoop(); });
+    on(E.PAUSE, () => { if (!sc.ready || (sc.start && !sc.start.seen && sc.playing)) return; sc.pos = scNow(); sc.posAt = performance.now(); sc.playing = false; if (active === 'sc') saveSession(true); renderPlHead(); renderPl(); refreshBar(); refreshLoop(); });
     on(E.FINISH, () => {
       if (!sc.ready) return;
-      sc.playing = false;
       const i = pickNext(sc.index, sc.sounds.length, true);
-      if (i === null) { renderPlHead(); renderPl(); refreshBar(); refreshLoop(); return; }
-      if (i === sc.index) {
-        // the widget jumps to the next track by itself; pull it back to the same one
-        const keep = sc.index;
-        sc.widget.skip(keep); sc.widget.seekTo(0); sc.widget.play();
-        sc.after = setTimeout(() => sc.widget.getCurrentSoundIndex(now => { if (now !== keep) { sc.widget.skip(keep); sc.widget.play(); } }), 600);
-        return;
-      }
-      // a playlist widget moves on by itself; step in for shuffle / wrap-around, or if it stalls
-      if (shuffle || i !== sc.index + 1) scPlay(i);
-      else sc.after = setTimeout(() => { if (!sc.playing) scPlay(i); }, 1500);
+      if (i === null) { sc.playing = false; renderPlHead(); renderPl(); refreshBar(); refreshLoop(); return; }
+      // the widget would move on by itself, but to the place where that track was left last time
+      if (i !== sc.index) remember('sc', sc.index);
+      scPlay(i);
     });
     on(E.PLAY_PROGRESS, d => {
       if (!sc.ready) return;
+      if (sc.closedAt || scWrongPlace(d.currentPosition, d.soundId)) return;
       sc.pos = d.currentPosition; sc.posAt = performance.now();
+      if (sc.playing) saveSession();
       // repeat one: rewind just before the end so the widget never moves on
       if (repeat === 'one' && sc.dur > 2000 && sc.pos >= sc.dur - 700 && !sc.rewinding) {
         sc.rewinding = true; sc.widget.seekTo(0);
@@ -1790,12 +2032,24 @@
   $('plPlay').onclick = () => { if (!sc.playing) maybeAutoSync(); P.sc.toggle(); };
   $('plShuffle').onclick = () => { maybeAutoSync(); if (!shuffle) $('barShuffle').click(); scPlay(rnd(sc.sounds.length, sc.index)); };
 
+  // play / pause only moves the highlight; the rows are rebuilt when the list itself changed
+  let plKey = '';
+  const plNodes = [];
+  function markPl() {
+    plNodes.forEach((b, i) => {
+      const on = i === sc.index;
+      if (on !== b.hasAttribute('aria-current')) on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
+      b.classList.toggle('playing', on && sc.playing);
+    });
+  }
   function renderPl() {
+    const key = sc.gen + '|' + sc.sounds.map(s => (s.id || '') + (s.title ? 1 : 0)).join();
+    if (key === plKey) return markPl();
+    plKey = key; plNodes.length = 0;
     const ol = $('plTracks'); ol.innerHTML = '';
     sc.sounds.forEach((s, i) => {
       const li = document.createElement('li'), b = document.createElement('button');
       b.className = 'trk';
-      if (i === sc.index) { b.setAttribute('aria-current', 'true'); if (sc.playing) b.classList.add('playing'); }
       const artBox = document.createElement('span'); artBox.className = 'trk-art';
       const a = soundArt(s);
       if (a) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = a; artBox.appendChild(im); }
@@ -1806,9 +2060,10 @@
       meta.append(t, u);
       const d = document.createElement('span'); d.className = 'trk-dur'; d.textContent = s.duration ? fmt(s.duration / 1000) : '';
       b.append(artBox, meta, d);
-      b.onclick = () => { if (!sc.playing) maybeAutoSync(); i === sc.index ? P.sc.toggle() : scPlay(i); };
-      li.appendChild(b); ol.appendChild(li);
+      b.onclick = () => { if (!sc.playing) maybeAutoSync(); if (i === sc.index) P.sc.toggle(); else { remember('sc', sc.index); scPlay(i); } };
+      li.appendChild(b); ol.appendChild(li); plNodes.push(b);
     });
+    markPl();
   }
   renderLib();
 
@@ -1899,11 +2154,25 @@
       const n = raw.map(v => clamp((v - lo) / Math.max(hi - lo, 1), 0, 1));
       const onset = n.map((v, i) => { let m = 0, c = 0; for (let k = Math.max(0, i - 4); k < i; k++) { m += n[k]; c++; } return c ? v - m / c : 0; });
       const dur = s.duration || sc.dur;
-      const tempo = dur ? analyseTempo(n, dur / n.length) : null;
+      const tempo = dur ? await tempoOf(n, dur / n.length) : null;
+      if (wave.key !== key) return;
       Object.assign(wave, { n, onset, tempo, ready: true });
       lastBeatNo = -1;
     } catch { if (wave.key === key) wave.failed = true; }
     waveInfo(); refreshBar(); refreshLoop();
+  }
+  // the search takes up to a few hundred ms on a phone, so it runs off the main thread
+  let tempoW = null, tempoId = 0;
+  function tempoOf(n, msPer) {
+    try {
+      if (!tempoW) tempoW = new Worker(URL.createObjectURL(new Blob([analyseTempo.toString() + ';onmessage=e=>postMessage([e.data[0],analyseTempo(e.data[1],e.data[2])])'], { type: 'application/javascript' })));
+    } catch { return Promise.resolve(analyseTempo(n, msPer)); }
+    return new Promise(res => {
+      const id = ++tempoId, on = e => { if (e.data[0] === id) fin(e.data[1]); }, bad = () => fin(analyseTempo(n, msPer));
+      const fin = v => { tempoW.removeEventListener('message', on); tempoW.removeEventListener('error', bad); res(v); };
+      tempoW.addEventListener('message', on); tempoW.addEventListener('error', bad);
+      tempoW.postMessage([id, n, msPer]);
+    });
   }
   // Find tempo and beat phase from the waveform: score a beat grid (bpm, phase) by how well it lands on loudness rises.
   function analyseTempo(n, msPer) {
@@ -1953,7 +2222,7 @@
   let freq, loudAvg = 0, lastBeat = 0, lastSend = 0, level = 0, hue = 0;
   // bass-band onset detector: rms of the filtered band, compared with the last ~90 ms and with the last ~1.5 s
   const bd = { prev: [], ratios: [], peak: 0 };
-  let lastTick = 0;
+  let lastTick = 0, lastDraw = 0;
   function startLoop() {
     if (raf) return;
     stopAutoFx();
@@ -2080,13 +2349,14 @@
     }
 
     const sx = `scaleX(${level.toFixed(3)})`;
-    $('meter').firstElementChild.style.transform = sx; $('barLevel').style.transform = sx;
+    const draw = !document.hidden && t - lastDraw > 30;            // the picture needs 30 fps; the strip keeps its own rate
+    if (draw) { lastDraw = t; $('meter').firstElementChild.style.transform = sx; if (dockMq.matches) $('barLevel').style.transform = sx; }
     let rgb;
     if (mode === 'rainbow') rgb = hsv2rgb(hue, 1, level);
     else if (mode === 'mono') rgb = currentRGB().map(c => Math.round(c * level));
     else rgb = [255, 255, 255].map(c => Math.round(c * level));
     const full = mode === 'rainbow' ? hsv2rgb(hue, 1, 1) : mode === 'mono' ? currentRGB() : [255, 255, 255];
-    paintStrip(full, level);
+    if (draw) paintStrip(full, level);
     if (t - lastSend < 40 || !ch) return;                      // ≈25 команд в секунду
     lastSend = t;
     send('color', CMD.color(rgb));
@@ -2268,6 +2538,10 @@
   $('gamma').checked = store.get('gamma', true);
   $('gamma').onchange = e => { store.set('gamma', e.target.checked); applyColor(); };
   $('testRed').onclick = () => { if (needConn()) return; send('color', CMD.color([255, 0, 0])); };
+
+  // computers: a side column taller than the window sticks by its bottom, so its last card stays reachable
+  const fitSide = () => $('side').style.setProperty('--side-top', Math.min(24, innerHeight - $('side').offsetHeight - 24) + 'px');
+  new ResizeObserver(fitSide).observe($('side')); addEventListener('resize', fitSide);
 
   applyColor(false);
   // the Safari extension may attach a moment after the page loads

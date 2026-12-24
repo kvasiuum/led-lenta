@@ -16,10 +16,15 @@ struct SquareArt: View {
 
 /// Плеер внизу, как на сайте: большая карточка; при касании страницы или прокрутке
 /// сжимается в полоску (назад · play · вперёд), тап по полоске — снова карточка.
+/// Полоску можно смахнуть: вправо — закрыть, влево — следующий трек.
 struct PlayerDock: View {
     @EnvironmentObject var player: PlayerController
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var ns
+    @State private var dragX: CGFloat = 0
+    @State private var axis: Axis?
+    /// Название нового трека въезжает справа
+    @State private var nameX: CGFloat = 0
 
     var body: some View {
         if player.has {
@@ -36,12 +41,66 @@ struct PlayerDock: View {
                 }
             }
             .transition(.move(edge: .bottom).combined(with: .opacity))
-            .gesture(
-                DragGesture(minimumDistance: 14).onEnded { v in
-                    if v.translation.height > 30 { player.setExpanded(false) }
-                    else if v.translation.height < -30 { player.setExpanded(true) }
+            .offset(x: max(0, dragX))
+            .opacity(1 - Double(min(max(0, dragX) / 420, 0.65)))
+            .gesture(swipe)
+        }
+    }
+
+    // MARK: жесты
+
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 14)
+            .onChanged { v in
+                let w = v.translation.width, h = v.translation.height
+                if axis == nil { axis = abs(w) > abs(h) ? .horizontal : .vertical }
+                guard axis == .horizontal, !player.expanded else { return }
+                // влево без следующего трека — тянется туго
+                dragX = w < 0 && !player.canNext ? w * 0.2 : w
+            }
+            .onEnded { v in
+                let w = v.translation.width, h = v.translation.height
+                let vx = v.velocity.width
+                let wasHorizontal = axis == .horizontal
+                axis = nil
+                guard wasHorizontal else {
+                    if h > 30 { player.setExpanded(false) } else if h < -30 { player.setExpanded(true) }
+                    return
                 }
-            )
+                guard !player.expanded else { return }
+                if w > 80 || (vx > 400 && w > 24) {
+                    closeBySwipe()
+                } else if player.canNext && (w < -80 || (vx < -400 && w < -24)) {
+                    nextBySwipe()
+                } else {
+                    settle()
+                }
+            }
+    }
+
+    private func settle() {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) { dragX = 0 }
+    }
+
+    private func nextBySwipe() {
+        guard !reduceMotion else { player.next(); dragX = 0; return }
+        withAnimation(.easeOut(duration: 0.12)) { dragX = -170 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            player.next()
+            dragX = 0
+            nameX = 56
+            DispatchQueue.main.async {
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.9)) { nameX = 0 }
+            }
+        }
+    }
+
+    private func closeBySwipe() {
+        guard !reduceMotion else { player.close(); dragX = 0; return }
+        withAnimation(.easeOut(duration: 0.2)) { dragX = 600 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            player.close()
+            dragX = 0
         }
     }
 
@@ -118,6 +177,8 @@ struct PlayerDock: View {
                 Text(player.artist).font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .offset(x: min(0, dragX) + nameX)
+            .opacity(1 - Double(min((abs(min(0, dragX)) + nameX * 3) / 170, 1)))
             IconButton(name: "backward.fill", size: 17, label: "Предыдущий трек") { player.prev() }
             IconButton(name: player.playing ? "pause.fill" : "play.fill", size: 22,
                        label: player.playing ? "Пауза" : "Воспроизвести") { player.toggle() }

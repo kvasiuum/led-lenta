@@ -59,13 +59,14 @@ struct RootView: View {
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
-                .simultaneousGesture(TapGesture().onEnded { player.collapseFromPage() })
                 .background {
                     GeometryReader { g in
                         Color.clear.preference(key: ScrollOffsetKey.self, value: g.frame(in: .named("page")).minY)
                     }
                 }
             }
+            // касание в любом месте страницы, и по пустому низу тоже
+            .simultaneousGesture(TapGesture().onEnded { player.collapseFromPage() })
             .coordinateSpace(name: "page")
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)

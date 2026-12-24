@@ -24,6 +24,8 @@ struct LentaApp: App {
                     // вернулись в приложение — сразу ищем знакомую ленту
                     if p == .active && !s.ble.isConnected { s.ble.autoConnect() }
                     if p == .active { s.updates.check() }
+                    // уходим из приложения — запоминаем трек и секунду
+                    if p != .active { s.player.saveSession() }
                 }
         }
     }

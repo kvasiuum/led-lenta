@@ -13,28 +13,34 @@ struct DeviceCard: View {
                     StatusLine()
                 }
                 Spacer()
-                if ble.isConnected {
-                    Button { app.togglePower() } label: {
-                        Image(systemName: "power")
-                    }
-                    .buttonStyle(RoundIconButtonStyle(size: 54, filled: app.powered))
-                    .accessibilityLabel(app.powered ? "Выключить ленту" : "Включить ленту")
-                    .sensoryFeedback(.impact(weight: .medium), trigger: app.powered)
-                    .contextMenu {
-                        Button("Сменить ленту", systemImage: "arrow.triangle.2.circlepath") { ble.connectTapped() }
-                        Button("Отключиться", systemImage: "xmark.circle", role: .destructive) { ble.disconnect() }
-                    }
-                } else {
-                    Button(connectTitle) { ble.connectTapped() }
-                        .buttonStyle(PrimaryButtonStyle())
+                Button { app.togglePower() } label: {
+                    Image(systemName: "power")
                 }
+                .buttonStyle(RoundIconButtonStyle(size: 54, filled: ble.isConnected && app.powered))
+                .accessibilityLabel(app.powered ? "Выключить ленту" : "Включить ленту")
+                .sensoryFeedback(.impact(weight: .medium), trigger: app.powered)
+                .contextMenu {
+                    Button("Сменить ленту", systemImage: "arrow.triangle.2.circlepath") { ble.connectTapped() }
+                }
+                .disabled(!ble.isConnected)
+                .opacity(ble.isConnected ? 1 : 0.5)
             }
 
-            if ble.isConnected {
-                Button("Отключиться", systemImage: "link.badge.minus") { ble.disconnect() }
-                    .buttonStyle(.bordered)
-            }
             StripPreview().padding(.top, 20)
+
+            // «Подключить» и «Отключиться» на одном месте — карточка не прыгает
+            Group {
+                if ble.isConnected {
+                    Button("Отключиться") { ble.disconnect() }
+                        .buttonStyle(GlassButtonStyle())
+                } else {
+                    Button { ble.connectTapped() } label: {
+                        Text(connectTitle).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                }
+            }
+            .padding(.top, 14)
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
