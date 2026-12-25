@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 
 // Стиль сайта (слой Liquid Glass из index.html): стекло = размытие + градиент белого 11%→4%,
 // граница 10% и «блик» по краю, ярче сверху-слева и снизу-справа. Радиусы: панели 26, кнопки 14,
@@ -29,16 +30,17 @@ private let rim = LinearGradient(
     startPoint: .topLeading, endPoint: .bottomTrailing)
 
 extension View {
-    /// Стеклянная поверхность как на сайте
-    func glass<S: InsettableShape>(in shape: S, tint: Color? = nil, interactive: Bool = false, shadow: Bool = true) -> some View {
+    /// Стеклянная поверхность как на сайте. Фон под карточками и так размыт, поэтому живое размытие
+    /// (material) нужно только тому, что плавает над страницей, — с ним на каждой карточке прокрутка дёргалась
+    func glass<S: InsettableShape>(in shape: S, tint: Color? = nil, material: Bool = false) -> some View {
         self
             .background {
                 ZStack {
-                    shape.fill(.ultraThinMaterial)
+                    if material { shape.fill(.ultraThinMaterial) }
                     shape.fill(LinearGradient(colors: [.white.opacity(0.11), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom))
                     if let tint { shape.fill(tint) }
                 }
-                .shadow(color: .black.opacity(shadow ? 0.28 : 0), radius: 16, y: 12)
+                .shadow(color: .black.opacity(material ? 0.28 : 0), radius: material ? 16 : 0, y: material ? 12 : 0)
             }
             .overlay {
                 shape.strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
@@ -178,22 +180,20 @@ struct AmbientBackground: View {
             let m = max(geo.size.width, geo.size.height)
             ZStack {
                 Color(red: 0.02, green: 0.02, blue: 0.03)
-                Circle()
-                    .fill(app.currentRGB.color)
-                    .frame(width: m * 0.9, height: m * 0.9)
-                    .blur(radius: 120)
+                // мягкое пятно градиентом: выглядит как размытый круг, но ничего не стоит
+                spot(m * 1.15)
                     .opacity(hasArt ? 0.12 : 0.38)
                     .offset(x: -m * 0.25, y: -m * 0.42)
-                Circle()
-                    .fill(app.currentRGB.color)
-                    .frame(width: m * 0.9, height: m * 0.9)
-                    .blur(radius: 140)
+                spot(m * 1.2)
                     .opacity(hasArt ? 0.08 : 0.2)
                     .offset(x: m * 0.3, y: m * 0.5)
                 if hasArt {
-                    ArtImage(source: player.art)
-                        .frame(width: geo.size.width * 1.3, height: geo.size.height * 1.3)
-                        .blur(radius: 60)
+                    // размываем картинку вчетверо меньше и растягиваем
+                    ArtImage(source: player.art, px: 240)
+                        .frame(width: geo.size.width * 0.33, height: geo.size.height * 0.33)
+                        .clipped()
+                        .blur(radius: 15)
+                        .scaleEffect(4)
                         .saturation(1.4)
                         .brightness(-0.25)
                         .opacity(0.9)
@@ -208,25 +208,89 @@ struct AmbientBackground: View {
         .animation(.easeInOut(duration: 0.8), value: hasArt)
     }
 
+    private func spot(_ d: CGFloat) -> some View {
+        let c = app.currentRGB.color
+        return Circle()
+            .fill(RadialGradient(colors: [c, c.opacity(0.4), c.opacity(0)], center: .center, startRadius: 0, endRadius: d / 2))
+            .frame(width: d, height: d)
+    }
+
     private var hasArt: Bool { player.playing && player.art != .empty }
+}
+
+/// Обложки: читаются и уменьшаются в фоне, один раз. Раньше файл открывался заново при каждой перерисовке строки
+enum ArtCache {
+    private static let mem: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.totalCostLimit = 48 << 20
+        return c
+    }()
+
+    private static func key(_ u: URL, _ px: Int) -> NSString { "\(px)|\(u.absoluteString)" as NSString }
+
+    static func ready(_ u: URL, px: Int) -> UIImage? { mem.object(forKey: key(u, px)) }
+
+    static func load(_ u: URL, px: Int) async -> UIImage? {
+        if let hit = ready(u, px: px) { return hit }
+        var remote: Data?
+        if !u.isFileURL {
+            guard let answer = try? await URLSession.shared.data(from: u) else { return nil }
+            remote = answer.0
+        }
+        let data = remote
+        let img = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            let made: CGImageSource?
+            if let data { made = CGImageSourceCreateWithData(data as CFData, nil) }
+            else { made = CGImageSourceCreateWithURL(u as CFURL, nil) }
+            guard let src = made else { return nil }
+            let opts: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: px
+            ]
+            return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary).map { UIImage(cgImage: $0) }
+        }.value
+        if let img, let cg = img.cgImage { mem.setObject(img, forKey: key(u, px), cost: cg.bytesPerRow * cg.height) }
+        return img
+    }
 }
 
 /// Обложка из файла или из сети
 struct ArtImage: View {
     let source: ArtSource
+    /// Большая сторона в пикселях: миниатюре не нужна полная обложка
+    var px: Int = 900
+    @State private var loaded: Loaded? = nil
+
+    private struct Loaded {
+        let source: ArtSource
+        let image: UIImage
+    }
+
+    private var url: URL? {
+        switch source {
+        case .local(let u): return u
+        case .remote(let u): return u
+        case .empty: return nil
+        }
+    }
+
+    private var image: UIImage? {
+        if let l = loaded, l.source == source { return l.image }
+        return url.flatMap { ArtCache.ready($0, px: px) }
+    }
 
     var body: some View {
-        switch source {
-        case .local(let u):
-            if let img = UIImage(contentsOfFile: u.path) {
-                Image(uiImage: img).resizable().scaledToFill()
+        ZStack {
+            if let img = image {
+                Image(uiImage: img).resizable().scaledToFill().transition(.opacity)
             } else { placeholder }
-        case .remote(let u):
-            AsyncImage(url: u) { phase in
-                if let img = phase.image { img.resizable().scaledToFill() } else { placeholder }
-            }
-        case .empty:
-            placeholder
+        }
+        .task(id: source) {
+            guard let u = url, image == nil else { return }
+            guard let img = await ArtCache.load(u, px: px), !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.22)) { loaded = Loaded(source: source, image: img) }
         }
     }
 
@@ -245,7 +309,7 @@ struct ArtThumb: View {
     var radius: CGFloat = 8
 
     var body: some View {
-        ArtImage(source: source)
+        ArtImage(source: source, px: Int(size * 3))
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
     }

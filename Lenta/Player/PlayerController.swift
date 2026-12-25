@@ -189,7 +189,7 @@ final class PlayerController: ObservableObject {
     func setExpanded(_ on: Bool) {
         if on { expandedAt = Date(); touchDock() } else { idleWork?.cancel() }
         guard on != expanded else { return }
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { expanded = on }
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.9)) { expanded = on }
     }
 
     /// Карточку трогали — отложить сворачивание. Без касаний она сворачивается сама через 5 с

@@ -69,10 +69,13 @@
   /* the strip preview: depicts what the LEDs show right now */
   .strip { --c: rgb(255,0,0); --l: 1; margin: 22px 0 4px; height: 30px; padding: 0 12px; border-radius: 15px;
     background: #08090a; border: 1px solid #1f2024; display: flex; align-items: center; justify-content: space-between; }
-  .strip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); opacity: calc(0.25 + var(--l) * 0.75);
-    box-shadow: 0 0 calc(4px + var(--l) * 10px) calc(var(--l) * 2px) var(--c); }
-  .strip.fx i { background: hsl(var(--h) 95% 60%); box-shadow: 0 0 10px 1px hsl(var(--h) 95% 55%); opacity: 1; }
-  .strip.off i { background: #26282d; box-shadow: none; opacity: 1; }
+  /* one masked layer instead of 24 glowing dots: a frame costs one colour and one opacity */
+  .strip { position: relative; }
+  .strip i { position: absolute; inset: 0 10px; background-color: var(--c); will-change: opacity;
+    -webkit-mask: radial-gradient(circle, #000 3.6px, rgba(0,0,0,.4) 4.6px, transparent 7.5px) 0 0 / calc(100% / 24) 100%;
+            mask: radial-gradient(circle, #000 3.6px, rgba(0,0,0,.4) 4.6px, transparent 7.5px) 0 0 / calc(100% / 24) 100%; }
+  .strip.fx i { background: linear-gradient(90deg, #ff4d4d, #ffb52e, #4ddb6a, #35c3ff, #8d6bff, #ff4db8); opacity: 1 !important; }
+  .strip.off i { background: #26282d !important; opacity: 1 !important; -webkit-mask: radial-gradient(circle, #000 3.6px, transparent 4.6px) 0 0 / calc(100% / 24) 100%; mask: radial-gradient(circle, #000 3.6px, transparent 4.6px) 0 0 / calc(100% / 24) 100%; }
   .ios-help { margin-top: 18px; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface-2); font-size: 14px; color: var(--text); }
   .ios-help p { margin: 0; }
   .ios-help ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); }
@@ -88,7 +91,8 @@
   #usedStrips { display: grid; gap: 8px; } #usedStrips:empty { display: none; }
   .strip-picker .btn { width: 100%; }
   .power:disabled { opacity: .5; cursor: default; background: rgba(255,255,255,.08) !important; border-color: transparent !important; color: var(--muted) !important; }
-  #homeRainbow[aria-pressed=true] { background: var(--text); color: var(--surface); }
+  #homeRainbow[aria-pressed=true] { color: #fff; border: 2px solid transparent;
+    background: linear-gradient(#2c2c31, #2c2c31) padding-box, linear-gradient(90deg, #ff4d4d, #ffb52e, #4ddb6a, #35c3ff, #8d6bff, #ff4db8) border-box; }
   .device .bright-field { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
 
   /* range */
@@ -103,7 +107,7 @@
   #bright { --c: rgb(255,0,0); }
 
   /* ---------- tabs + panels ---------- */
-  .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+  .content { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; min-width: 0; }
   [role=tablist] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px;
     background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
   [role=tab] { min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-weight: 500;
@@ -518,14 +522,32 @@
   #bar.mini .ctl #barPlay { width: 48px; height: 48px; } #bar.mini #barPlay svg { width: 28px; height: 28px; }
   #bar.mini #barMiniProg { display: block; position: absolute; left: 22px; right: 22px; bottom: 3px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.18); overflow: hidden; }
   #barMiniProg i { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
-  /* while the player changes size: clip the content; parts that are leaving fade out where they stood */
-  #bar.morphing { overflow: hidden; }
+  /* The card behind the player is its own layer: to fold, it slides down behind the bottom edge.
+     Only transform and opacity move, so it stays smooth even while the page is busy switching tabs. */
+  #bar { isolation: isolate; background: none !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  #bar::before { display: none; }
+  #bar.docked { overflow: visible; }
+  #bar:not(.docked), #bar.mini { border-radius: 24px; }
+  .bar-clip { position: absolute; inset: -1px; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .bar-bg { position: absolute; inset: 0; border-radius: inherit; background: var(--glass-bg); border: 1px solid rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+  #bar:not(.docked) .bar-bg { background: linear-gradient(180deg, #333338, #202024); }
+  .bar-bg::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+    background: linear-gradient(140deg, rgba(255,255,255,.5), rgba(255,255,255,.08) 30%, rgba(255,255,255,0) 50%, rgba(255,255,255,.08) 70%, rgba(255,255,255,.32));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
   #bar .ghost { display: grid !important; position: absolute !important; margin: 0 !important; pointer-events: none; }
   .bar-top { grid-template-columns: auto minmax(0, 1fr) auto; }
   #barClose { position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; align-self: start; margin-right: -7px; }
   #barClose::after { content: ""; position: absolute; inset: -6px; }
   #bar #barClose svg { width: 18px; height: 18px; }
   @media (hover: hover) and (pointer: fine) { #barClose:hover { color: #fff; background: rgba(255,255,255,.1); } }
+  /* track lists: rows off screen cost nothing, covers fade in, rows without data yet show a quiet placeholder */
+  .pl-tracks li, #tracks li { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+  #tracks li { contain-intrinsic-size: auto 44px; }
+  .trk-art img, .tile-art img { opacity: 0; transition: opacity 260ms ease; } .trk-art img.in, .tile-art img.in { opacity: 1; }
+  .trk.wait .trk-title, .trk.wait .trk-artist { width: 58%; height: 11px; margin: 5px 0; border-radius: 6px; background: rgba(255,255,255,.1); }
+  .trk.wait .trk-artist { width: 34%; height: 9px; margin: 4px 0; background: rgba(255,255,255,.06); }
+  div.trk { pointer-events: none; }
   @media (max-width: 899px) { .sched-row { grid-template-columns: minmax(0, 1fr); } .sched-form input[type=time] { width: 100%; } }
   @media (max-width: 379px) {
     [role=tab] { font-size: 12px; } .seg button { font-size: 13px; padding: 0 2px; }
@@ -799,6 +821,7 @@
 </div>
 
 <div id="bar" class="mini" hidden>
+  <div class="bar-clip" aria-hidden="true"><div class="bar-bg"></div></div>
   <div id="barMiniProg" aria-hidden="true"><i></i></div>
   <div class="inner">
     <button class="bar-grab" id="barGrab" aria-label="Свернуть плеер"></button>
@@ -1077,9 +1100,9 @@
     if (!el || el.hidden) return;
     el.getAnimations().forEach(a => a.cancel());
     el.animate(reduceMotion.matches ? [{ opacity: 0 }, { opacity: 1 }] : [
-      { opacity: 0, transform: dir ? `translateX(${dir * 26}px)` : 'translateY(10px)', filter: 'blur(4px)' },
-      { opacity: 1, transform: 'none', filter: 'blur(0)' }],
-      { duration: reduceMotion.matches ? 200 : 520, easing: GLIDE });
+      { opacity: 0, transform: dir ? `translateX(${dir * 20}px)` : 'translateY(8px)' },
+      { opacity: 1, transform: 'none' }],
+      { duration: reduceMotion.matches ? 160 : 340, easing: GLIDE });
   }
   // whatever sits below changing content slides to its new place instead of jumping
   function follow(els, change) {
@@ -1090,7 +1113,7 @@
     els.forEach((e, i) => {
       const d = before[i] - e.getBoundingClientRect().top;
       if (Math.abs(d) < 1 || !e.offsetParent) return;
-      e.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 520, easing: GLIDE });
+      e.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 340, easing: GLIDE });
     });
   }
 
@@ -1099,6 +1122,9 @@
   function selectTab(tab) {
     if (typeof collapsePlayer === 'function') collapsePlayer();
     const from = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'), to = tabs.indexOf(tab);
+    // a shorter section must not pull the page up under the finger: keep the height that holds the scroll position
+    const main = document.querySelector('.content'), pad = parseFloat(getComputedStyle(main.parentElement).paddingBottom);
+    main.style.minHeight = scrollY > 0 ? Math.max(0, innerHeight - main.getBoundingClientRect().top - pad) + 'px' : '';
     follow([document.querySelector('.content > details')], () => tabs.forEach(t => {
       const on = t === tab;
       t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
@@ -1365,38 +1391,42 @@
   let endMorph = null;
   // One continuous move between the pill and the card: the cover, title and play button travel to their new places,
   // the rest fades. It starts from what is on screen right now, so it can be reversed halfway.
+  // Everything is measured from the bottom-left corner, which stays put.
   function morph(change) {
-    const bar = $('bar'), shown = id => $(id).offsetWidth > 0;
-    const box = (id, o) => { const q = $(id).getBoundingClientRect(); return { x: q.left - o.left, y: q.top - o.top, w: q.width, h: q.height }; };
-    const b0 = bar.getBoundingClientRect(), from = {}, had = {};
+    const bar = $('bar'), clip = bar.querySelector('.bar-clip'), bg = clip.firstElementChild, shown = id => $(id).offsetWidth > 0;
+    const box = (id, o) => { const q = $(id).getBoundingClientRect(); return { x: q.left - o.left, y: q.top - o.bottom, w: q.width, h: q.height }; };
+    const b0 = bar.getBoundingClientRect(), h0 = b0.bottom - bg.getBoundingClientRect().top - 1, from = {}, had = {}, to = {};
     SHARED.forEach(id => { from[id] = box(id, b0); });
     EXTRA.forEach(id => { if (shown(id) && !$(id).classList.contains('ghost')) had[id] = box(id, b0); });
     if (endMorph) endMorph();
     change();
-    const b1 = bar.getBoundingClientRect(), inner = bar.querySelector('.inner').getBoundingClientRect(), to = {};
-    SHARED.forEach(id => { to[id] = box(id, b1); });                  // measured before anything starts to move
-    const opts = { duration: calm() ? 160 : barMini ? 340 : 400, easing: DRAWER }, all = [];
+    const b1 = bar.getBoundingClientRect(), inner = bar.querySelector('.inner').getBoundingClientRect(), h1 = b1.height;
+    SHARED.forEach(id => { to[id] = box(id, b1); });
+    const shownNow = new Set(EXTRA.filter(shown));                    // last read; only writes below
+    const opts = { duration: calm() ? 160 : barMini ? 360 : 420, easing: DRAWER }, all = [];
     const go = (el, frames, o) => all.push(el.animate(frames, { ...opts, ...o }));
-    if (calm()) { go(bar.querySelector('.inner'), [{ opacity: 0 }, { opacity: 1 }]); }
+    if (calm()) go(bar, [{ opacity: 0.4 }, { opacity: 1 }]);
     else {
-      bar.classList.add('morphing');
-      go(bar, [{ height: b0.height + 'px', transform: `translate(${b0.left - b1.left}px, ${b0.bottom - b1.bottom}px)` }, { height: b1.height + 'px', transform: 'none' }]);
+      const tall = Math.max(h0, h1), dx = b0.left - b1.left, dy = b0.bottom - b1.bottom;
+      Object.assign(clip.style, { top: 'auto', height: tall + 2 + 'px' });
+      go(bg, [{ transform: `translateY(${tall - h0}px)` }, { transform: `translateY(${tall - h1}px)` }], { fill: 'forwards' });
+      if (dx || dy) go(bar, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }]);
       SHARED.forEach(id => {
-        const a = from[id], b = to[id], k = id === 'barMeta' ? 1 : a.w / b.w;
+        const a = from[id], b = to[id], k = id === 'barMeta' ? a.h / b.h : a.w / b.w;
         go($(id), [{ transformOrigin: '0 0', transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${k})` }, { transformOrigin: '0 0', transform: 'none' }]);
       });
       EXTRA.forEach(id => {
         const el = $(id), a = had[id];
-        if (shown(id)) { if (!a) go(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 110, fill: 'backwards', easing: 'ease' }); return; }
+        if (shownNow.has(id)) { if (!a) go(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 90, fill: 'backwards' }); return; }
         if (!a) return;
         el.classList.add('ghost');
-        Object.assign(el.style, { left: a.x - (inner.left - b1.left) + 'px', top: a.y - (inner.top - b1.top) + 'px', width: a.w + 'px', height: a.h + 'px' });
-        go(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'forwards', easing: 'ease' });
+        Object.assign(el.style, { left: a.x + b1.left - inner.left + 'px', top: a.y + b1.bottom - inner.top + 'px', width: a.w + 'px', height: a.h + 'px' });
+        go(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(48px)' }], { duration: 90, fill: 'forwards', easing: 'ease-out' });
       });
     }
     const end = () => {
       if (endMorph !== end) return;
-      endMorph = null; bar.classList.remove('morphing');
+      endMorph = null; clip.style.top = clip.style.height = '';
       EXTRA.forEach(id => { const el = $(id); if (el.classList.contains('ghost')) { el.classList.remove('ghost'); Object.assign(el.style, { left: '', top: '', width: '', height: '' }); } });
       all.forEach(a => a.cancel());
     };
@@ -1407,7 +1437,7 @@
     const bar = $('bar'), top = bar.querySelector('.bar-top');
     if (dockMq.matches) on = false;
     const change = () => {
-      barMini = on;
+      barMini = on; bar.style.transform = '';
       bar.classList.toggle('mini', on);
       document.body.classList.toggle('bar-full', !on && !bar.hidden && !dockMq.matches);
       if (on) { top.tabIndex = 0; top.setAttribute('role', 'button'); top.setAttribute('aria-label', 'Развернуть плеер'); }
@@ -1416,7 +1446,6 @@
     };
     if (barMini !== on && anim && !bar.hidden && !dockMq.matches) morph(change);
     else { if (endMorph) endMorph(); change(); }
-    bar.style.transform = '';
   }
   $('bar').addEventListener('click', e => { if (barMini && !dockMq.matches && !e.target.closest('button')) setMini(false); });
   document.querySelector('.bar-top').addEventListener('keydown', e => { if (barMini && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setMini(false); } });
@@ -1490,7 +1519,8 @@
     bar.addEventListener('pointerup', release); bar.addEventListener('pointercancel', release);
     bar.addEventListener('click', e => { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
   })();
-  addEventListener('scroll', () => { if (!barMini && Math.abs(scrollY - yAtExpand) > 40) setMini(true); }, { passive: true });
+  // the page or a track list inside it (capture: scrolling a list doesn't bubble)
+  addEventListener('scroll', e => { if (!barMini && !dockMq.matches && (e.target !== document || Math.abs(scrollY - yAtExpand) > 16)) setMini(true); }, { passive: true, capture: true });
   document.addEventListener('pointerdown', e => { if (!barMini && !dockMq.matches && !$('bar').contains(e.target)) setMini(true); }, true);
   dockBar();
   function refreshMediaSession(p) {
@@ -1677,8 +1707,15 @@
       renderTracks();
     } catch {}
   }
+  let trKey = '';
   function renderTracks() {
-    const ul = $('tracks'); ul.innerHTML = '';
+    const ul = $('tracks'), key = tracks.map(t => t.url).join();
+    $('tracksHint').hidden = !tracks.some(t => t.id != null);
+    if (key === trKey) {                                             // same list, only the current track changed
+      [...ul.children].forEach((li, i) => i === cur ? li.firstElementChild.setAttribute('aria-current', 'true') : li.firstElementChild.removeAttribute('aria-current'));
+      return;
+    }
+    trKey = key; ul.innerHTML = '';
     tracks.forEach((t, i) => {
       const li = document.createElement('li'), b = document.createElement('button'), del = document.createElement('button');
       b.textContent = t.name.replace(/\.[^.]+$/, '');
@@ -1689,7 +1726,6 @@
       del.onclick = () => removeTrack(i);
       li.append(b, del); ul.appendChild(li);
     });
-    $('tracksHint').hidden = !tracks.some(t => t.id != null);
   }
   function removeTrack(i) {
     const t = tracks[i]; if (!t) return;
@@ -1782,14 +1818,23 @@
     store.set('scLib', lib); renderLib();
     return it;
   }
+  function cover(src) {
+    const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
+    im.onload = () => im.classList.add('in'); im.src = src; if (im.complete && im.naturalWidth) im.classList.add('in');
+    return im;
+  }
+  let libKey = '';
   function renderLib() {
+    const key = JSON.stringify(lib.map(l => [l.url, l.title, l.art]));
+    if (key === libKey) { document.querySelectorAll('#scLib .tile-main').forEach((b, i) => lib[i].url === sc.url ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); return; }
+    libKey = key;
     const box = $('scLib'); box.innerHTML = '';
     lib.forEach(it => {
       const wrap = document.createElement('div'); wrap.className = 'tile';
       const b = document.createElement('button'); b.className = 'tile-main';
       if (it.url === sc.url) b.setAttribute('aria-current', 'true');
       const artBox = document.createElement('span'); artBox.className = 'tile-art';
-      if (it.art) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = it.art; artBox.appendChild(im); }
+      if (it.art) artBox.appendChild(cover(it.art));
       else artBox.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
       const tt = document.createElement('span'); tt.className = 'tile-title'; tt.textContent = it.title;
       b.append(artBox, tt);
@@ -1951,6 +1996,7 @@
   }
   $('scShowWidget').onclick = () => { sc.userShown = !$('scFrame').classList.contains('show'); showWidget(sc.userShown); };
 
+  let barAt = 0;
   function bindWidget(f) {
     const W = window.SC.Widget, E = W.Events;
     const w = W(f); sc.widget = w;
@@ -2011,7 +2057,7 @@
         sc.rewinding = true; sc.widget.seekTo(0);
         setTimeout(() => { sc.rewinding = false; }, 1500);
       }
-      if (active === 'sc') refreshBar();
+      if (active === 'sc' && performance.now() - barAt > 240) { barAt = performance.now(); refreshBar(); }   // the widget reports up to 20 times a second
     });
     on(E.ERROR, () => toast('SoundCloud не открыл ссылку. Плейлист должен быть открытым или по секретной ссылке'));
   }
@@ -2025,6 +2071,8 @@
     const total = sc.sounds.reduce((a, s) => a + (s.duration || 0), 0);
     $('plSub').textContent = !sc.ready || (!n && !sc.loaded) ? 'Загрузка…'
       : n ? `${n} ${plural(n, 'трек', 'трека', 'треков')}` + (total ? ` · ${Math.round(total / 60000)} мин` : '') : 'Нет треков';
+    if ($('plPlay').dataset.on === String(sc.playing)) return;
+    $('plPlay').dataset.on = sc.playing;
     $('plPlay').innerHTML = sc.playing
       ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>Пауза'
       : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Слушать';
@@ -2032,37 +2080,48 @@
   $('plPlay').onclick = () => { if (!sc.playing) maybeAutoSync(); P.sc.toggle(); };
   $('plShuffle').onclick = () => { maybeAutoSync(); if (!shuffle) $('barShuffle').click(); scPlay(rnd(sc.sounds.length, sc.index)); };
 
-  // play / pause only moves the highlight; the rows are rebuilt when the list itself changed
-  let plKey = '';
-  const plNodes = [];
+  // Rows are created once and then filled in place as SoundCloud hands out the data, so the list never blinks.
+  let plGen = -1;
+  const plRows = [];
   function markPl() {
-    plNodes.forEach((b, i) => {
+    plRows.forEach(({ b }, i) => {
       const on = i === sc.index;
       if (on !== b.hasAttribute('aria-current')) on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
       b.classList.toggle('playing', on && sc.playing);
     });
   }
+  function plRow(tag) {
+    const li = document.createElement('li'), b = document.createElement(tag);
+    b.className = 'trk wait';
+    b.innerHTML = '<span class="trk-art"><span class="eq"><i></i><i></i><i></i></span></span><span class="trk-meta"><span class="trk-title"></span><span class="trk-artist"></span></span><span class="trk-dur"></span>';
+    li.appendChild(b); return { li, b, key: '' };
+  }
   function renderPl() {
-    const key = sc.gen + '|' + sc.sounds.map(s => (s.id || '') + (s.title ? 1 : 0)).join();
-    if (key === plKey) return markPl();
-    plKey = key; plNodes.length = 0;
-    const ol = $('plTracks'); ol.innerHTML = '';
+    const ol = $('plTracks');
+    if (plGen !== sc.gen) {
+      plGen = sc.gen; plRows.length = 0; ol.replaceChildren(); ol.scrollTop = 0;
+      for (let i = 0; i < 6; i++) { const w = plRow('div'); w.li.setAttribute('aria-hidden', 'true'); ol.appendChild(w.li); }
+      glideIn(ol);
+    }
+    if (!sc.loaded) return;
+    if (!plRows.length) ol.replaceChildren();
     sc.sounds.forEach((s, i) => {
-      const li = document.createElement('li'), b = document.createElement('button');
-      b.className = 'trk';
-      const artBox = document.createElement('span'); artBox.className = 'trk-art';
-      const a = soundArt(s);
-      if (a) { const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = a; artBox.appendChild(im); }
-      const eq = document.createElement('span'); eq.className = 'eq'; eq.innerHTML = '<i></i><i></i><i></i>'; artBox.appendChild(eq);
-      const meta = document.createElement('span'); meta.className = 'trk-meta';
-      const t = document.createElement('span'); t.className = 'trk-title'; t.textContent = s.title || 'Загрузка…';
-      const u = document.createElement('span'); u.className = 'trk-artist'; u.textContent = s.user ? s.user.username : '';
-      meta.append(t, u);
-      const d = document.createElement('span'); d.className = 'trk-dur'; d.textContent = s.duration ? fmt(s.duration / 1000) : '';
-      b.append(artBox, meta, d);
-      b.onclick = () => { if (!sc.playing) maybeAutoSync(); if (i === sc.index) P.sc.toggle(); else { remember('sc', sc.index); scPlay(i); } };
-      li.appendChild(b); ol.appendChild(li); plNodes.push(b);
+      let row = plRows[i];
+      if (!row) {
+        row = plRows[i] = plRow('button'); ol.appendChild(row.li);
+        row.b.onclick = () => { if (!sc.playing) maybeAutoSync(); if (i === sc.index) P.sc.toggle(); else { remember('sc', sc.index); scPlay(i); } };
+      }
+      const art = soundArt(s) || '', key = [s.id, s.title, s.duration, art].join('|');
+      if (key === row.key) return;
+      row.key = key;
+      const q = c => row.b.querySelector(c);
+      row.b.classList.toggle('wait', !s.title);
+      q('.trk-title').textContent = s.title || ''; q('.trk-artist').textContent = s.user ? s.user.username : '';
+      q('.trk-dur').textContent = s.duration ? fmt(s.duration / 1000) : '';
+      const old = q('img');
+      if (art && (!old || old.getAttribute('src') !== art)) { if (old) old.remove(); q('.trk-art').prepend(cover(art)); }
     });
+    while (plRows.length > sc.sounds.length) plRows.pop().li.remove();
     markPl();
   }
   renderLib();
@@ -2219,7 +2278,7 @@
     run ? startLoop() : stopLoop();
   }
 
-  let freq, loudAvg = 0, lastBeat = 0, lastSend = 0, level = 0, hue = 0;
+  let freq, loudAvg = 0, lastBeat = 0, lastSend = 0, level = 0, env = 0, hue = 0;
   // bass-band onset detector: rms of the filtered band, compared with the last ~90 ms and with the last ~1.5 s
   const bd = { prev: [], ratios: [], peak: 0 };
   let lastTick = 0, lastDraw = 0;
@@ -2227,7 +2286,7 @@
     if (raf) return;
     stopAutoFx();
     freq = new Uint8Array(analyser.frequencyBinCount);
-    loudAvg = 0; level = 0; bd.prev = []; bd.ratios = []; bd.peak = 0; lastTick = 0; hue = hueTarget = sel.h; lastBeatNo = -1;
+    loudAvg = 0; level = env = 0; bd.prev = []; bd.ratios = []; bd.peak = 0; lastTick = 0; hue = hueTarget = sel.h; lastBeatNo = -1;
     setNow('music');
     raf = 1; startClock();
     wake(true);
@@ -2337,14 +2396,20 @@
     beat = r > Math.max(1.25, m + 1.2 * sd) && e > bd.peak * 0.3 && e > 0.004 && t - lastBeat > 250;
     if (beat) { lastBeat = t; beatPeak = 0.45 + 0.55 * clamp(e / Math.max(bd.peak, 1e-4), 0, 1); }
     }
-    const sm = +$('smooth').value;                                  // 1 = резко … 10 = плавно
+    // 1 = резко … 6 = обычно; from 7 to 10 the flash itself turns into a slow swell: it rises and falls
+    // gradually, never drops to dark, and the colour drifts instead of stepping
+    const sm = +$('smooth').value, lo6 = Math.min(sm, 6), k = Math.pow(clamp((sm - 6) / 4, 0, 1), 1.4), mix = (a, b) => a + (b - a) * k;
     const dk = clamp(lastTick ? (t - lastTick) / 21.3 : 1, 0.2, 4); lastTick = t;   // decays below are tuned per 21.3 ms
-    if (mode === 'strobe') level = beat ? 1 : level * Math.pow(0.72, dk);
-    else level = beat ? Math.max(level, beatPeak) : Math.max(level * Math.pow(0.86 + sm * 0.011, dk), 0.12 + body * 0.45);
+    if (mode === 'strobe') env = beat ? 1 : env * Math.pow(mix(0.72, 0.94), dk);
+    else env = beat ? Math.max(env, beatPeak) : Math.max(env * Math.pow(mix(0.86 + lo6 * 0.011, 0.94), dk), 0.12 + body * 0.45);
+    if (k) {
+      const target = 0.35 * k + (1 - 0.35 * k) * env;
+      level += (target - level) * (1 - Math.exp(-dk * 21.3 / (k * (target > level ? 170 : 280))));
+    } else level = env;
     if (mode === 'rainbow') {
-      if (beat) hueTarget += 64 - sm * 4.4;                         // 1 → 60° за бит, 10 → 20°
+      if (beat) hueTarget += mix(64 - lo6 * 4.4, 9);                // 1 → 60° за бит, 10 → 9°
       hueTarget += 0.12 * dk;
-      hue += (hueTarget - hue) * (1 - Math.pow(1 - (0.24 - sm * 0.019), dk));   // colour glides instead of jumping
+      hue += (hueTarget - hue) * (1 - Math.pow(1 - mix(0.24 - lo6 * 0.019, 0.02), dk));   // colour glides instead of jumping
       if (hue > 1e5) { hue -= 36000; hueTarget -= 36000; }
     }
 
@@ -2487,12 +2552,12 @@
 
   /* ================= Strip preview ================= */
   const stripEl = $('strip');
-  for (let i = 0; i < 24; i++) { const d = document.createElement('i'); d.style.setProperty('--h', Math.round(i * 360 / 24)); stripEl.appendChild(d); }
+  const stripDots = stripEl.appendChild(document.createElement('i'));
   let nowState = 'color', lastKind = 'color';
   const MODE_NAMES = { rainbow: 'Радуга', mono: 'Мой цвет', strobe: 'Вспышки' };
   function paintStrip(rgb, l = 1) {
-    stripEl.style.setProperty('--c', `rgb(${rgb})`);
-    stripEl.style.setProperty('--l', l.toFixed(3));
+    stripDots.style.backgroundColor = `rgb(${rgb})`;
+    stripDots.style.opacity = (0.2 + l * 0.8).toFixed(3);
   }
   let rainbowFrame = 0;
   $('homeRainbow').onclick = () => {
@@ -2507,9 +2572,7 @@
     let lastWrite = -Infinity;
     function frame(t) {
       if (!ch) { setNow('color'); return; }
-      const rgb = hsv2rgb((t - start) * 0.036, 1, 1);
-      paintStrip(rgb);
-      if (t - lastWrite >= 40) { send('color', CMD.color(rgb)); lastWrite = t; }
+      if (t - lastWrite >= 40) { const rgb = hsv2rgb((t - start) * 0.036, 1, 1); paintStrip(rgb); send('color', CMD.color(rgb)); lastWrite = t; }
       rainbowFrame = requestAnimationFrame(frame);
     }
     rainbowFrame = requestAnimationFrame(frame);

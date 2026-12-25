@@ -19,6 +19,7 @@ struct MusicTab: View {
                     }
                 }
                 .id(music.tab)
+                .geometryGroup()
                 .transition(.opacity.combined(with: .offset(y: 8)))
             }
             .card()

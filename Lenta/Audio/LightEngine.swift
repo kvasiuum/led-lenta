@@ -73,7 +73,7 @@ final class LightEngine: ObservableObject {
     // MARK: состояние цикла (только поток света)
     private var lastPath: Path = .idle
     private var loudAvg = 0.0, lastBeat = -1e12, lastSend = -1e12
-    private var level = 0.0, hue = 0.0, hueTarget = 0.0, beatPeak = 1.0
+    private var level = 0.0, env = 0.0, hue = 0.0, hueTarget = 0.0, beatPeak = 1.0
     private var bdPrev: [Double] = [], bdRatios: [Double] = [], bdPeak = 0.0
     private var lastTick: Double?
     private var waveIdx = -1, lastBeatNo = -1
@@ -188,7 +188,7 @@ final class LightEngine: ObservableObject {
     }
 
     private func resetState(_ c: Cfg) {
-        loudAvg = 0; level = 0; bdPrev = []; bdRatios = []; bdPeak = 0
+        loudAvg = 0; level = 0; env = 0; bdPrev = []; bdRatios = []; bdPeak = 0
         lastTick = nil; lastBeat = -1e12; lastSend = -1e12
         hue = c.hue0; hueTarget = hue
         lastBeatNo = -1; waveIdx = -1; lastHop = -1
@@ -297,19 +297,30 @@ final class LightEngine: ObservableObject {
     }
 
     private func common(t: Double, beat: Bool, body: Double, _ c: Cfg) {
-        let sm = c.smooth                                        // 1 = резко … 10 = плавно
+        // 1 = резко … 6 = обычно; с 7 до 10 сама вспышка превращается в мягкую волну: нарастает и спадает
+        // постепенно, не гаснет до темноты, а цвет плывёт, а не прыгает
+        let sm = c.smooth, lo6 = min(sm, 6)
+        let k = pow(clamp((sm - 6) / 4, 0, 1), 1.4)
+        func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * k }
         let dk = clamp(lastTick.map { (t - $0) / 21.3 } ?? 1, 0.2, 4)
         lastTick = t
         if beat { beatPending = true }
         if c.mode == .strobe {
-            level = beat ? 1 : level * pow(0.72, dk)
+            env = beat ? 1 : env * pow(mix(0.72, 0.94), dk)
         } else {
-            level = beat ? max(level, beatPeak) : max(level * pow(0.86 + sm * 0.011, dk), 0.12 + body * 0.45)
+            env = beat ? max(env, beatPeak) : max(env * pow(mix(0.86 + lo6 * 0.011, 0.94), dk), 0.12 + body * 0.45)
+        }
+        if k > 0 {
+            let target = 0.35 * k + (1 - 0.35 * k) * env
+            let tau = k * (target > level ? 170.0 : 280.0)
+            level += (target - level) * (1 - exp(-dk * 21.3 / tau))
+        } else {
+            level = env
         }
         if c.mode == .rainbow {
-            if beat { hueTarget += 64 - sm * 4.4 }              // 1 → 60° за бит, 10 → 20°
+            if beat { hueTarget += mix(64 - lo6 * 4.4, 9) }     // 1 → 60° за бит, 10 → 9°
             hueTarget += 0.12 * dk
-            hue += (hueTarget - hue) * (1 - pow(1 - (0.24 - sm * 0.019), dk))
+            hue += (hueTarget - hue) * (1 - pow(1 - mix(0.24 - lo6 * 0.019, 0.02), dk))
             if hue > 1e5 { hue -= 36000; hueTarget -= 36000 }
         }
     }

@@ -47,9 +47,11 @@ struct RootView: View {
                         }
                     }
                     .id(tab)
+                    // раздел двигается целиком: без этого строки списка влетали каждая сама по себе
+                    .geometryGroup()
                     .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.asymmetric(
-                        insertion: AnyTransition.opacity.combined(with: AnyTransition.offset(x: 26 * dir)),
-                        removal: AnyTransition.opacity))
+                        insertion: AnyTransition.opacity.combined(with: AnyTransition.offset(x: 20 * dir)),
+                        removal: AnyTransition.opacity.animation(.easeOut(duration: 0.1))))
                     ColorFixCard()
                     VersionFooter()
                 }
@@ -71,9 +73,10 @@ struct RootView: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .onPreferenceChange(ScrollOffsetKey.self) { y in
-                // прокрутили страницу — плеер сворачивается в полоску
-                if abs(y - lastOffset) > 14 { player.collapseFromPage() }
-                lastOffset = y
+                // прокрутили страницу — плеер сворачивается в полоску. Считаем от места, где его раскрыли:
+                // раньше сравнивались соседние кадры, и медленная прокрутка не срабатывала
+                if !player.expanded { lastOffset = y }
+                else if abs(y - lastOffset) > 16 { player.collapseFromPage() }
             }
             // место под свёрнутый плеер; сама карточка лежит поверх и не сдвигает страницу —
             // иначе ползунок под пальцем «уезжал» и переставал работать
@@ -95,9 +98,10 @@ struct RootView: View {
     }
 
     private func select(_ t: AppTab) {
+        player.collapseFromPage()
         guard t != tab else { return }
         dir = t.rawValue > tab.rawValue ? 1 : -1
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { tab = t }
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.92)) { tab = t }
     }
 }
 

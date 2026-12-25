@@ -50,6 +50,7 @@ struct DeviceCard: View {
                 }
                 Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1).padding(.vertical, 8)
                 Toggle("Радуга", isOn: Binding(get: { app.now == .rainbow }, set: { _ in app.toggleRainbow() }))
+                    .tint(Web.ok)
                 SliderRow(label: "Яркость", value: "\(Int(app.brightness.rounded()))%",
                           v: Binding(get: { app.brightness }, set: { app.setBrightness($0) }),
                           range: 1...100, tint: app.currentRGB.color)

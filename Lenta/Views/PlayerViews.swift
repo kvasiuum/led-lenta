@@ -28,9 +28,13 @@ struct PlayerDock: View {
 
     var body: some View {
         if player.has {
-            Group {
-                if player.expanded { card } else { bar }
+            // одна подложка на оба вида: она меняет размер, а содержимое на ней перетекает
+            ZStack(alignment: .top) {
+                if player.expanded { card.transition(fade) } else { bar.transition(fade) }
             }
+            .clipShape(RoundedRectangle(cornerRadius: Web.rLg, style: .continuous))
+            .glass(in: RoundedRectangle(cornerRadius: Web.rLg, style: .continuous), material: true)
+            .geometryGroup()
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
             .background {
@@ -45,6 +49,12 @@ struct PlayerDock: View {
             .opacity(1 - Double(min(max(0, dragX) / 420, 0.65)))
             .gesture(swipe)
         }
+    }
+
+    /// Уходящее гаснет сразу, новое проявляется следом — без каши из двух слоёв текста
+    private var fade: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.22).delay(0.06)),
+                    removal: .opacity.animation(.easeOut(duration: 0.1)))
     }
 
     // MARK: жесты
@@ -155,7 +165,6 @@ struct PlayerDock: View {
             .padding(.horizontal, 2)
         }
         .padding(16)
-        .glass(in: RoundedRectangle(cornerRadius: Web.rLg, style: .continuous))
         // любое касание карточки откладывает автосворачивание
         .simultaneousGesture(TapGesture().onEnded { player.touchDock() })
         .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in player.touchDock() })
@@ -189,8 +198,7 @@ struct PlayerDock: View {
         .padding(.trailing, 4)
         .padding(.vertical, 7)
         .overlay(alignment: .bottom) { hairline }
-        .glass(in: Capsule(), interactive: true)
-        .contentShape(Capsule())
+        .contentShape(Rectangle())
         .onTapGesture { player.setExpanded(true) }
         .accessibilityAction(named: "Развернуть плеер") { player.setExpanded(true) }
     }
