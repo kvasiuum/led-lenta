@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.0.22",
+          "buildVersion": "22",
+          "date": "2026-12-25T18:35:33Z",
+          "localizedDescription": "Add files via upload",
+          "downloadURL": "https://github.com/kvasiuum/led-lenta/releases/download/v1.0.22/Lenta.ipa",
+          "size": 5387388,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.20",
           "buildVersion": "20",
           "date": "2026-11-27T15:42:06Z",
@@ -96,15 +105,6 @@
           "date": "2026-11-23T21:13:00Z",
           "localizedDescription": "Merge pull request #1 from kvasiuum/fix/soundcloud-secret-links",
           "downloadURL": "https://github.com/kvasiuum/led-lenta/releases/download/v1.0.12/Lenta.ipa",
-          "size": 5332505,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.11",
-          "buildVersion": "11",
-          "date": "2026-11-23T20:57:19Z",
-          "localizedDescription": "Preserve SoundCloud secret links when importing playlists",
-          "downloadURL": "https://github.com/kvasiuum/led-lenta/releases/download/v1.0.11/Lenta.ipa",
           "size": 5332505,
           "minOSVersion": "17.0"
         }
